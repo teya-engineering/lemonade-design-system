@@ -18,9 +18,9 @@ extension EnvironmentValues {
 // MARK: - View Modifier
 
 public extension View {
-    /// Shows or hides the "Done" bar that ``LemonadeUi/TextArea`` puts above the keyboard.
+    /// Shows or hides the "Done" button that ``LemonadeUi/TextArea`` puts above the keyboard.
     ///
-    /// The return key inserts a new line in a text area, so the bar is the only way to close the
+    /// The return key inserts a new line in a text area, so the button is the only way to close the
     /// keyboard from the keyboard itself. It is shown by default; hide it only when the screen
     /// offers its own way to dismiss, such as its own keyboard toolbar.
     ///
@@ -36,8 +36,8 @@ public extension View {
     /// .lemonadeKeyboardDoneButton(false)
     /// ```
     ///
-    /// - Parameter isShown: `false` hides the bar.
-    /// - Returns: A view whose Lemonade text areas show or hide the bar.
+    /// - Parameter isShown: `false` hides the button.
+    /// - Returns: A view whose Lemonade text areas show or hide the button.
     func lemonadeKeyboardDoneButton(_ isShown: Bool) -> some View {
         environment(\.lemonadeKeyboardDoneButton, isShown)
     }

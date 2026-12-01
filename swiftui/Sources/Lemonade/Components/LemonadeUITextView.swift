@@ -163,7 +163,7 @@ internal struct LemonadeUITextView: UIViewRepresentable {
                   let begin = info[UIResponder.keyboardFrameBeginUserInfoKey] as? CGRect,
                   let end = info[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return nil }
             UIView.performWithoutAnimation { window.layoutIfNeeded() }
-            let restingBottom = view.frame.maxY
+            let restingBottom = view.center.y + view.bounds.height / 2
             let hiddenBottom = window.bounds.maxY + view.bounds.height
             // A keyboard at or past the window's bottom edge, or one without a frame (the begin frame
             // of a keyboard that was not on screen), leaves the view entirely below the window.
@@ -185,6 +185,7 @@ internal struct LemonadeUITextView: UIViewRepresentable {
         var appliedColor: Color?
         var appliedFont: UIFont?
         private(set) var floatingDoneButton: UIButton?
+        private var isHidingFloatingDoneButton = false
         private weak var textView: UITextView?
         private weak var enclosingScrollView: UIScrollView?
 
@@ -196,21 +197,17 @@ internal struct LemonadeUITextView: UIViewRepresentable {
             textView?.resignFirstResponder()
         }
 
-        /// From iOS 26 the Done button floats over the page on the keyboard layout guide instead of
-        /// being an input accessory view: the keyboard safe area includes an accessory, and page
-        /// backgrounds stop at that safe area, so an accessory leaves a band of the window's
-        /// background above the keyboard.
         @available(iOS 26.0, *)
         func syncFloatingDoneButton(for textView: UITextView) {
             let wanted = parent.showsDoneButton && textView.isFirstResponder
             guard wanted != (floatingDoneButton != nil) else { return }
             if wanted {
                 addFloatingDoneButton(to: textView)
-            } else if !isHidingFloatingDoneButton {
-                // A resign posts keyboardWillHide after this, which slides the button out with the
-                // keyboard; a focus move to another field keeps the keyboard up and posts nothing.
-                DispatchQueue.main.async { [weak self] in
-                    guard let self, !self.isHidingFloatingDoneButton else { return }
+            } else {
+                // Deferred so a resign's keyboardWillHide can slide the button out first.
+                DispatchQueue.main.async { [weak self, weak textView] in
+                    guard let self, !self.isHidingFloatingDoneButton,
+                          !(self.parent.showsDoneButton && textView?.isFirstResponder == true) else { return }
                     self.removeFloatingDoneButton()
                 }
             }
@@ -231,23 +228,30 @@ internal struct LemonadeUITextView: UIViewRepresentable {
                 .localizedString(forKey: "Done", value: "Done", table: nil)
             button.translatesAutoresizingMaskIntoConstraints = false
             window.addSubview(button)
+            let guide = rootView.keyboardLayoutGuide
+            guide.followsUndockedKeyboard = true
+            let trailingOnKeyboard = button.trailingAnchor.constraint(
+                equalTo: guide.trailingAnchor,
+                constant: -LemonadeTheme.spaces.spacing500
+            )
+            trailingOnKeyboard.priority = .defaultHigh
 
-            let size: CGFloat = 48
             NSLayoutConstraint.activate([
-                button.widthAnchor.constraint(equalToConstant: size),
-                button.heightAnchor.constraint(equalToConstant: size),
+                button.widthAnchor.constraint(equalToConstant: LemonadeTheme.sizes.size1200),
+                button.heightAnchor.constraint(equalToConstant: LemonadeTheme.sizes.size1200),
+                trailingOnKeyboard,
                 button.trailingAnchor.constraint(
-                    equalTo: window.safeAreaLayoutGuide.trailingAnchor,
+                    lessThanOrEqualTo: window.safeAreaLayoutGuide.trailingAnchor,
                     constant: -LemonadeTheme.spaces.spacing500
                 ),
                 button.bottomAnchor.constraint(
-                    equalTo: rootView.keyboardLayoutGuide.topAnchor,
+                    equalTo: guide.topAnchor,
                     constant: -LemonadeTheme.spaces.spacing200
                 ),
             ])
             floatingDoneButton = button
 
-            let keyboardIsUp = rootView.keyboardLayoutGuide.layoutFrame.height > rootView.safeAreaInsets.bottom
+            let keyboardIsUp = guide.layoutFrame.height > rootView.safeAreaInsets.bottom
             button.alpha = keyboardIsUp ? 1 : 0
             let center = NotificationCenter.default
             center.addObserver(
@@ -262,26 +266,61 @@ internal struct LemonadeUITextView: UIViewRepresentable {
                 name: UIResponder.keyboardWillHideNotification,
                 object: nil
             )
+            center.addObserver(
+                self,
+                selector: #selector(keyboardWillChangeFrameFloatingDone),
+                name: UIResponder.keyboardWillChangeFrameNotification,
+                object: nil
+            )
         }
 
         func removeFloatingDoneButton() {
             let center = NotificationCenter.default
             center.removeObserver(self, name: UIResponder.keyboardWillShowNotification, object: nil)
             center.removeObserver(self, name: UIResponder.keyboardWillHideNotification, object: nil)
+            center.removeObserver(self, name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
             floatingDoneButton?.removeFromSuperview()
             floatingDoneButton = nil
             isHidingFloatingDoneButton = false
         }
 
-        private var isHidingFloatingDoneButton = false
+        @available(iOS 26.0, *)
+        @objc private func keyboardWillShowFloatingDone(_ notification: Notification) {
+            guard let button = floatingDoneButton, !isHidingFloatingDoneButton else { return }
+            slide(button, with: notification) {
+                button.transform = .identity
+                button.alpha = 1
+            }
+        }
+
+        /// A floating keyboard posts only frame changes, never show or hide, and the layout guide
+        /// already follows it, so the button just appears where the guide puts it.
+        @available(iOS 26.0, *)
+        @objc private func keyboardWillChangeFrameFloatingDone(_ notification: Notification) {
+            guard let button = floatingDoneButton, !isHidingFloatingDoneButton, let window = button.window,
+                  let end = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+            let frame = window.convert(end, from: window.screen.coordinateSpace)
+            guard !frame.isEmpty, frame.minY < window.bounds.maxY, frame.maxY < window.bounds.maxY - 1 else { return }
+            button.transform = .identity
+            button.alpha = 1
+        }
+
+        @available(iOS 26.0, *)
+        @objc private func keyboardWillHideFloatingDone(_ notification: Notification) {
+            guard let button = floatingDoneButton else { return }
+            isHidingFloatingDoneButton = true
+            slide(button, with: notification) { [weak self] in
+                guard let self else { return }
+                self.removeFloatingDoneButton()
+                if let textView = self.textView { self.syncFloatingDoneButton(for: textView) }
+            }
+        }
 
         /// The keyboard layout guide may not have moved yet when the notification arrives, so the
         /// button is moved by a transform between the keyboard's own start and end frames.
-        @objc private func keyboardWillShowFloatingDone(_ notification: Notification) {
-            guard let button = floatingDoneButton, !isHidingFloatingDoneButton,
-                  let motion = KeyboardMotion(notification, in: button) else { return }
-            // The notification arrives inside the keyboard's own animation, which would otherwise
-            // also animate the button into its starting point.
+        private func slide(_ button: UIButton, with notification: Notification, completion: @escaping () -> Void) {
+            guard let motion = KeyboardMotion(notification, in: button) else { return completion() }
+            // Keyboard notifications arrive inside the keyboard's animation.
             UIView.performWithoutAnimation {
                 button.transform = CGAffineTransform(translationX: 0, y: motion.startOffset)
                 button.alpha = 1
@@ -289,25 +328,7 @@ internal struct LemonadeUITextView: UIViewRepresentable {
             UIView.animate(withDuration: motion.duration, delay: 0, options: motion.options) {
                 button.transform = CGAffineTransform(translationX: 0, y: motion.endOffset)
             } completion: { _ in
-                button.transform = .identity
-            }
-        }
-
-        @objc private func keyboardWillHideFloatingDone(_ notification: Notification) {
-            guard let button = floatingDoneButton,
-                  let motion = KeyboardMotion(notification, in: button) else { return }
-            isHidingFloatingDoneButton = true
-            UIView.performWithoutAnimation {
-                button.transform = CGAffineTransform(translationX: 0, y: motion.startOffset)
-            }
-            UIView.animate(withDuration: motion.duration, delay: 0, options: motion.options) {
-                button.transform = CGAffineTransform(translationX: 0, y: motion.endOffset)
-            } completion: { [weak self] _ in
-                guard let self else { return }
-                self.removeFloatingDoneButton()
-                if #available(iOS 26.0, *), let textView = self.textView {
-                    self.syncFloatingDoneButton(for: textView)
-                }
+                completion()
             }
         }
 
