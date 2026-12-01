@@ -149,8 +149,7 @@ internal struct LemonadeUITextView: UIViewRepresentable {
         }
     }
 
-    /// Where the keyboard's top edge starts and ends, as offsets from a view's laid-out position
-    /// that keep it the same distance above the keyboard.
+    /// Offsets from a view's laid-out position that keep it the same distance above the keyboard.
     private struct KeyboardMotion {
         let startOffset: CGFloat
         let endOffset: CGFloat
@@ -165,18 +164,22 @@ internal struct LemonadeUITextView: UIViewRepresentable {
             UIView.performWithoutAnimation { window.layoutIfNeeded() }
             let restingBottom = view.center.y + view.bounds.height / 2
             let hiddenBottom = window.bounds.maxY + view.bounds.height
-            // A keyboard at or past the window's bottom edge, or one without a frame (the begin frame
-            // of a keyboard that was not on screen), leaves the view entirely below the window.
             func bottom(aboveKeyboard frame: CGRect) -> CGFloat {
-                let top = window.convert(frame, from: window.screen.coordinateSpace).minY
-                guard !frame.isEmpty, top < window.bounds.maxY else { return hiddenBottom }
-                return top - LemonadeTheme.spaces.spacing200
+                Self.onScreen(frame, in: window).map { $0.minY - LemonadeTheme.spaces.spacing200 } ?? hiddenBottom
             }
             startOffset = bottom(aboveKeyboard: begin) - restingBottom
             endOffset = bottom(aboveKeyboard: end) - restingBottom
             duration = info[UIResponder.keyboardAnimationDurationUserInfoKey] as? TimeInterval ?? 0.25
             let curve = info[UIResponder.keyboardAnimationCurveUserInfoKey] as? UInt ?? 7
             options = UIView.AnimationOptions(rawValue: curve << 16)
+        }
+
+        /// A keyboard frame in window coordinates, or nil when the keyboard is off screen. An empty
+        /// frame is the begin frame of a keyboard that was not on screen.
+        static func onScreen(_ screenFrame: CGRect, in window: UIWindow) -> CGRect? {
+            let frame = window.convert(screenFrame, from: window.screen.coordinateSpace)
+            guard !screenFrame.isEmpty, frame.minY < window.bounds.maxY else { return nil }
+            return frame
         }
     }
 
@@ -186,6 +189,8 @@ internal struct LemonadeUITextView: UIViewRepresentable {
         var appliedFont: UIFont?
         private(set) var floatingDoneButton: UIButton?
         private var isHidingFloatingDoneButton = false
+        private weak var keyboardGuide: UIKeyboardLayoutGuide?
+        private var guideFollowedUndockedKeyboard = false
         private weak var textView: UITextView?
         private weak var enclosingScrollView: UIScrollView?
 
@@ -199,7 +204,7 @@ internal struct LemonadeUITextView: UIViewRepresentable {
 
         @available(iOS 26.0, *)
         func syncFloatingDoneButton(for textView: UITextView) {
-            let wanted = parent.showsDoneButton && textView.isFirstResponder
+            let wanted = wantsFloatingDoneButton(textView)
             guard wanted != (floatingDoneButton != nil) else { return }
             if wanted {
                 addFloatingDoneButton(to: textView)
@@ -207,10 +212,14 @@ internal struct LemonadeUITextView: UIViewRepresentable {
                 // Deferred so a resign's keyboardWillHide can slide the button out first.
                 DispatchQueue.main.async { [weak self, weak textView] in
                     guard let self, !self.isHidingFloatingDoneButton,
-                          !(self.parent.showsDoneButton && textView?.isFirstResponder == true) else { return }
+                          !self.wantsFloatingDoneButton(textView) else { return }
                     self.removeFloatingDoneButton()
                 }
             }
+        }
+
+        private func wantsFloatingDoneButton(_ textView: UITextView?) -> Bool {
+            parent.showsDoneButton && textView?.isFirstResponder == true
         }
 
         @available(iOS 26.0, *)
@@ -229,6 +238,8 @@ internal struct LemonadeUITextView: UIViewRepresentable {
             button.translatesAutoresizingMaskIntoConstraints = false
             window.addSubview(button)
             let guide = rootView.keyboardLayoutGuide
+            keyboardGuide = guide
+            guideFollowedUndockedKeyboard = guide.followsUndockedKeyboard
             guide.followsUndockedKeyboard = true
             let trailingOnKeyboard = button.trailingAnchor.constraint(
                 equalTo: guide.trailingAnchor,
@@ -282,6 +293,8 @@ internal struct LemonadeUITextView: UIViewRepresentable {
             floatingDoneButton?.removeFromSuperview()
             floatingDoneButton = nil
             isHidingFloatingDoneButton = false
+            keyboardGuide?.followsUndockedKeyboard = guideFollowedUndockedKeyboard
+            keyboardGuide = nil
         }
 
         @available(iOS 26.0, *)
@@ -298,9 +311,9 @@ internal struct LemonadeUITextView: UIViewRepresentable {
         @available(iOS 26.0, *)
         @objc private func keyboardWillChangeFrameFloatingDone(_ notification: Notification) {
             guard let button = floatingDoneButton, !isHidingFloatingDoneButton, let window = button.window,
-                  let end = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
-            let frame = window.convert(end, from: window.screen.coordinateSpace)
-            guard !frame.isEmpty, frame.minY < window.bounds.maxY, frame.maxY < window.bounds.maxY - 1 else { return }
+                  let end = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
+                  let frame = KeyboardMotion.onScreen(end, in: window),
+                  frame.maxY < window.bounds.maxY - 1 else { return }
             button.transform = .identity
             button.alpha = 1
         }
@@ -316,8 +329,8 @@ internal struct LemonadeUITextView: UIViewRepresentable {
             }
         }
 
-        /// The keyboard layout guide may not have moved yet when the notification arrives, so the
-        /// button is moved by a transform between the keyboard's own start and end frames.
+        /// The layout guide has already jumped to the keyboard's end frame, so a transform carries the
+        /// button there from the keyboard's start frame.
         private func slide(_ button: UIButton, with notification: Notification, completion: @escaping () -> Void) {
             guard let motion = KeyboardMotion(notification, in: button) else { return completion() }
             // Keyboard notifications arrive inside the keyboard's animation.
