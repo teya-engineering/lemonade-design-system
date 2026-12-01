@@ -52,7 +52,7 @@
   <h2 class="lmnd-text-body-xsmall-overline">Display</h2>
   <a href="#symbol">Symbol container</a><a href="#tag">Tag and badge</a><a href="#notice">Notice</a><a href="#skeleton">Skeleton</a><a href="#divider">Divider</a><a href="#flags">Flags and logos</a>
   <h2 class="lmnd-text-body-xsmall-overline">Lists</h2>
-  <a href="#section">Section</a><a href="#card">Card</a><a href="#avatars">Avatars</a><a href="#list-item">List item</a><a href="#list-group">List group</a><a href="#content-item">Content list item</a><a href="#select-item">Select list item</a><a href="#timeline">History timeline</a><a href="#swipe">Swipe action row</a>
+  <a href="#section">Section</a><a href="#card">Card</a><a href="#avatars">Avatars</a><a href="#list-item">List item</a><a href="#list-group">List group</a><a href="#content-item">Content list item</a><a href="#select-item">Select list item</a><a href="#timeline">History timeline</a><a href="#progress-stepper">Progress stepper</a><a href="#swipe">Swipe action row</a>
   <h2 class="lmnd-text-body-xsmall-overline">Inputs</h2>
   <a href="#text-field">Text field</a><a href="#text-area">Text area</a><a href="#select-field">Select field</a><a href="#search">Search field</a><a href="#pin">Pin code</a><a href="#controls">Switch, checkbox, radio</a><a href="#box-selection">Box selection</a><a href="#segmented">Segmented control</a><a href="#tabs">Tabs</a>
   <h2 class="lmnd-text-body-xsmall-overline">Navigation and overlays</h2>
@@ -568,6 +568,58 @@
         <span class="lmnd-kit-timeline__indicator"></span>
         <div class="lmnd-kit-timeline__body"><span class="lmnd-kit-timeline__label lmnd-text-body-medium-medium">Activate card</span></div>
       </li>
+    </ol>
+  </div>
+</div>
+    </div></div>
+  </section>
+
+  <section class="g-section" id="progress-stepper">
+    <h2 class="lmnd-text-heading-small">Progress stepper</h2>
+    <p class="lmnd-text-body-small-regular">How far a known, linear process has got, one bar per step. Each <code>lmnd-kit-progress-stepper__item</code> is <code>--completed</code>, <code>--current</code> (the step in progress, with a looping sweep) or <code>--failed</code> (the step in progress has failed); a step without a modifier is still to come. Mark the step in progress <code>aria-current="step"</code>. Leave out <code>__text</code> for a bars-only stepper and give each item an <code>aria-label</code> with its state and position, as in the third example; name the list with <code>aria-label</code>.</p>
+    <div class="g-example"><div class="g-demo" data-demo>
+<div class="lmnd-kit-card lmnd-kit-card--pad-medium">
+  <div class="lmnd-kit-card__body">
+    <ol class="lmnd-kit-progress-stepper" aria-label="Order progress">
+      <li class="lmnd-kit-progress-stepper__item lmnd-kit-progress-stepper__item--completed">
+        <span class="lmnd-kit-progress-stepper__bar"></span>
+        <span class="lmnd-kit-progress-stepper__text"><span class="lmnd-kit-progress-stepper__label lmnd-text-body-small-medium">Ordered</span><span class="lmnd-kit-progress-stepper__subheading lmnd-text-body-small-regular">12 Jun</span></span>
+      </li>
+      <li class="lmnd-kit-progress-stepper__item lmnd-kit-progress-stepper__item--completed">
+        <span class="lmnd-kit-progress-stepper__bar"></span>
+        <span class="lmnd-kit-progress-stepper__text"><span class="lmnd-kit-progress-stepper__label lmnd-text-body-small-medium">Dispatched</span><span class="lmnd-kit-progress-stepper__subheading lmnd-text-body-small-regular">14 Jun</span></span>
+      </li>
+      <li class="lmnd-kit-progress-stepper__item lmnd-kit-progress-stepper__item--current" aria-current="step">
+        <span class="lmnd-kit-progress-stepper__bar"></span>
+        <span class="lmnd-kit-progress-stepper__text"><span class="lmnd-kit-progress-stepper__label lmnd-text-body-small-medium">Delivered</span></span>
+      </li>
+    </ol>
+  </div>
+</div>
+<div class="lmnd-kit-card lmnd-kit-card--pad-medium">
+  <div class="lmnd-kit-card__body">
+    <ol class="lmnd-kit-progress-stepper" aria-label="Order progress">
+      <li class="lmnd-kit-progress-stepper__item lmnd-kit-progress-stepper__item--completed">
+        <span class="lmnd-kit-progress-stepper__bar"></span>
+        <span class="lmnd-kit-progress-stepper__text"><span class="lmnd-kit-progress-stepper__label lmnd-text-body-small-medium">Ordered</span><span class="lmnd-kit-progress-stepper__subheading lmnd-text-body-small-regular">12 Jun</span></span>
+      </li>
+      <li class="lmnd-kit-progress-stepper__item lmnd-kit-progress-stepper__item--failed" aria-current="step">
+        <span class="lmnd-kit-progress-stepper__bar"></span>
+        <span class="lmnd-kit-progress-stepper__text"><span class="lmnd-kit-progress-stepper__label lmnd-text-body-small-medium">Delivery failed</span><span class="lmnd-kit-progress-stepper__subheading lmnd-text-body-small-regular">14 Jun</span></span>
+      </li>
+      <li class="lmnd-kit-progress-stepper__item">
+        <span class="lmnd-kit-progress-stepper__bar"></span>
+        <span class="lmnd-kit-progress-stepper__text"><span class="lmnd-kit-progress-stepper__label lmnd-text-body-small-medium">Delivered</span></span>
+      </li>
+    </ol>
+  </div>
+</div>
+<div class="lmnd-kit-card lmnd-kit-card--pad-medium">
+  <div class="lmnd-kit-card__body">
+    <ol class="lmnd-kit-progress-stepper" aria-label="Step 2 of 3">
+      <li class="lmnd-kit-progress-stepper__item lmnd-kit-progress-stepper__item--completed" aria-label="Completed, step 1 of 3"><span class="lmnd-kit-progress-stepper__bar"></span></li>
+      <li class="lmnd-kit-progress-stepper__item lmnd-kit-progress-stepper__item--current" aria-current="step" aria-label="Current, step 2 of 3"><span class="lmnd-kit-progress-stepper__bar"></span></li>
+      <li class="lmnd-kit-progress-stepper__item" aria-label="Upcoming, step 3 of 3"><span class="lmnd-kit-progress-stepper__bar"></span></li>
     </ol>
   </div>
 </div>
