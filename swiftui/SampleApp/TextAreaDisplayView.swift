@@ -8,6 +8,8 @@ struct TextAreaDisplayView: View {
     @State private var counterText = ""
     @State private var errorText = "Not enough detail"
     @State private var growingText = ""
+    @State private var sheetText = ""
+    @State private var showSheet = false
     @State private var longText = "This text is longer than five lines, so the box opens at its tallest and scrolls the rest. Type or delete a few lines to see it grow and shrink between one line and five. Every line past the fifth stays inside the box, which keeps the same height while the content scrolls under it."
 
     var body: some View {
@@ -69,10 +71,26 @@ struct TextAreaDisplayView: View {
                         enabled: false
                     )
                 }
+
+                sectionView(title: "In a Sheet") {
+                    Button("Open sheet") { showSheet = true }
+                }
             }
             .padding()
         }
         .navigationTitle("TextArea")
+        .sheet(isPresented: $showSheet) {
+            VStack(alignment: .leading, spacing: 32) {
+                LemonadeUi.TextArea(
+                    input: $sheetText,
+                    label: "What happened",
+                    placeholderText: "Enter text..."
+                )
+                Spacer()
+            }
+            .padding()
+            .presentationDetents([.medium, .large])
+        }
     }
 
     private func sectionView<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
