@@ -3,7 +3,7 @@ import { iconNames, flagNames, brandLogoNames } from '../src/index'
 
 describe('asset manifests', () => {
   it('lists every asset', () => {
-    expect(iconNames).toHaveLength(298)
+    expect(iconNames).toHaveLength(299)
     expect(flagNames).toHaveLength(265)
     expect(brandLogoNames).toHaveLength(39)
   })
