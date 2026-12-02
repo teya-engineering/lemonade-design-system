@@ -8,8 +8,8 @@ public extension LemonadeUi {
     /// content once the text outgrows it. To size the box to its text instead, use the
     /// overload that takes `lineLimits`.
     ///
-    /// The return key inserts a new line, so on iOS a "Done" bar above the keyboard closes it.
-    /// Hide the bar with `.lemonadeKeyboardDoneButton(false)`.
+    /// The return key inserts a new line, so on iOS a "Done" button above the keyboard closes it.
+    /// Hide the button with `.lemonadeKeyboardDoneButton(false)`.
     ///
     /// ## Usage
     /// ```swift
@@ -73,8 +73,8 @@ public extension LemonadeUi {
     /// scrolls. While the field is empty the box keeps the first value, and a longer
     /// placeholder is cut to fit it.
     ///
-    /// The return key inserts a new line, so on iOS a "Done" bar above the keyboard closes it.
-    /// Hide the bar with `.lemonadeKeyboardDoneButton(false)`.
+    /// The return key inserts a new line, so on iOS a "Done" button above the keyboard closes it.
+    /// Hide the button with `.lemonadeKeyboardDoneButton(false)`.
     ///
     /// ## Usage
     /// ```swift

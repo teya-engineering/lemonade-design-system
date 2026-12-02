@@ -62,6 +62,11 @@ internal struct LemonadeUITextView: UIViewRepresentable {
         Coordinator(parent: self)
     }
 
+    static func dismantleUIView(_ textView: UITextView, coordinator: Coordinator) {
+        coordinator.removeFloatingDoneButton()
+        coordinator.releaseKeyboardGuide()
+    }
+
     /// Matches the line pitch of ``LemonadeUi/Text``, which the placeholder is drawn with.
     private var textAttributes: [NSAttributedString.Key: Any] {
         let paragraphStyle = NSMutableParagraphStyle()
@@ -93,6 +98,7 @@ internal struct LemonadeUITextView: UIViewRepresentable {
         let color = UIColor(textColor)
         textView.tintColor = color
         textView.inputAccessoryView?.tintColor = color
+        coordinator.floatingDoneButton?.tintColor = color
         let selection = textView.selectedRange
         textView.attributedText = NSAttributedString(string: textView.text ?? "", attributes: textAttributes)
         textView.selectedRange = selection
@@ -100,6 +106,10 @@ internal struct LemonadeUITextView: UIViewRepresentable {
     }
 
     private func syncDoneButton(_ textView: UITextView, coordinator: Coordinator) {
+        if #available(iOS 26.0, *) {
+            coordinator.syncFloatingDoneButton(for: textView)
+            return
+        }
         guard showsDoneButton != (textView.inputAccessoryView != nil) else { return }
         textView.inputAccessoryView = showsDoneButton ? doneToolbar(coordinator: coordinator) : nil
         textView.inputAccessoryView?.tintColor = UIColor(textColor)
@@ -108,9 +118,6 @@ internal struct LemonadeUITextView: UIViewRepresentable {
         }
     }
 
-    /// On iOS 26 the Done item is a glass button taller than the bar `sizeToFit()` reports, so the
-    /// toolbar sits in a taller container or the button overlaps the keyboard. Earlier versions
-    /// draw an opaque bar, where the same gap would show the page through it.
     private func doneToolbar(coordinator: Coordinator) -> UIView {
         let toolbar = UIToolbar()
         toolbar.items = [
@@ -122,18 +129,7 @@ internal struct LemonadeUITextView: UIViewRepresentable {
             ),
         ]
         toolbar.sizeToFit()
-        guard #available(iOS 26.0, *) else { return toolbar }
-        toolbar.autoresizingMask = [.flexibleWidth]
-
-        let container = UIView(frame: CGRect(
-            x: 0,
-            y: 0,
-            width: toolbar.frame.width,
-            height: toolbar.frame.height + LemonadeTheme.spaces.spacing200
-        ))
-        container.backgroundColor = .clear
-        container.addSubview(toolbar)
-        return container
+        return toolbar
     }
 
     private func syncInputTraits(_ textView: UITextView) {
@@ -154,10 +150,74 @@ internal struct LemonadeUITextView: UIViewRepresentable {
         }
     }
 
+    /// Offsets from a view's laid-out position that keep it the same distance above the keyboard.
+    private struct KeyboardMotion {
+        let startOffset: CGFloat
+        let endOffset: CGFloat
+        let duration: TimeInterval
+        let options: UIView.AnimationOptions
+
+        init?(_ notification: Notification, in view: UIView) {
+            guard let window = view.window,
+                  let info = notification.userInfo,
+                  let begin = info[UIResponder.keyboardFrameBeginUserInfoKey] as? CGRect,
+                  let end = info[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return nil }
+            UIView.performWithoutAnimation { window.layoutIfNeeded() }
+            let restingBottom = view.center.y + view.bounds.height / 2
+            let hiddenBottom = window.bounds.maxY + view.bounds.height
+            func bottom(aboveKeyboard frame: CGRect) -> CGFloat {
+                Self.onScreen(frame, in: window).map { $0.minY - LemonadeTheme.spaces.spacing200 } ?? hiddenBottom
+            }
+            startOffset = bottom(aboveKeyboard: begin) - restingBottom
+            endOffset = bottom(aboveKeyboard: end) - restingBottom
+            duration = info[UIResponder.keyboardAnimationDurationUserInfoKey] as? TimeInterval ?? 0.25
+            let curve = info[UIResponder.keyboardAnimationCurveUserInfoKey] as? UInt ?? 7
+            options = UIView.AnimationOptions(rawValue: curve << 16)
+        }
+
+        /// A keyboard frame in window coordinates, or nil when the keyboard is off screen. An empty
+        /// frame is the begin frame of a keyboard that was not on screen.
+        static func onScreen(_ screenFrame: CGRect, in window: UIWindow) -> CGRect? {
+            let frame = window.convert(screenFrame, from: window.screen.coordinateSpace)
+            guard !screenFrame.isEmpty, frame.minY < window.bounds.maxY else { return nil }
+            return frame
+        }
+    }
+
+    /// Text areas share the root view's keyboard guide, so the first one to need undocked keyboards
+    /// saves the app's setting and the last one to let go restores it.
+    @MainActor
+    private enum UndockedKeyboardFollowing {
+        private static var holds: [ObjectIdentifier: (count: Int, original: Bool)] = [:]
+
+        static func begin(_ guide: UIKeyboardLayoutGuide) {
+            let key = ObjectIdentifier(guide)
+            let hold = holds[key] ?? (0, guide.followsUndockedKeyboard)
+            holds[key] = (hold.count + 1, hold.original)
+            guide.followsUndockedKeyboard = true
+        }
+
+        static func end(_ guide: UIKeyboardLayoutGuide) {
+            let key = ObjectIdentifier(guide)
+            guard let hold = holds[key] else { return }
+            if hold.count > 1 {
+                holds[key] = (hold.count - 1, hold.original)
+            } else {
+                holds[key] = nil
+                guide.followsUndockedKeyboard = hold.original
+            }
+        }
+    }
+
     final class Coordinator: NSObject, UITextViewDelegate {
         var parent: LemonadeUITextView
         var appliedColor: Color?
         var appliedFont: UIFont?
+        private(set) var floatingDoneButton: UIButton?
+        private var isHidingFloatingDoneButton = false
+        private weak var keyboardGuide: UIKeyboardLayoutGuide?
+        private var doneAboveKeyboard: NSLayoutConstraint?
+        private var doneBelowKeyboard: NSLayoutConstraint?
         private weak var textView: UITextView?
         private weak var enclosingScrollView: UIScrollView?
 
@@ -167,6 +227,207 @@ internal struct LemonadeUITextView: UIViewRepresentable {
 
         @objc func dismissKeyboard() {
             textView?.resignFirstResponder()
+        }
+
+        @available(iOS 26.0, *)
+        func syncFloatingDoneButton(for textView: UITextView) {
+            let wanted = wantsFloatingDoneButton(textView)
+            guard wanted != (floatingDoneButton != nil) else { return }
+            if wanted {
+                addFloatingDoneButton(to: textView)
+            } else {
+                // Deferred so a resign's keyboardWillHide can slide the button out first.
+                DispatchQueue.main.async { [weak self, weak textView] in
+                    guard let self, !self.isHidingFloatingDoneButton,
+                          !self.wantsFloatingDoneButton(textView) else { return }
+                    self.removeFloatingDoneButton()
+                }
+            }
+        }
+
+        /// The guide keeps following undocked keyboards while the text area is on screen: switching it
+        /// back on between focuses leaves it reporting a full-width frame for a floating keyboard.
+        func releaseKeyboardGuide() {
+            if let keyboardGuide { UndockedKeyboardFollowing.end(keyboardGuide) }
+            keyboardGuide = nil
+        }
+
+        private func wantsFloatingDoneButton(_ textView: UITextView?) -> Bool {
+            parent.showsDoneButton && textView?.isFirstResponder == true
+        }
+
+        @available(iOS 26.0, *)
+        private func addFloatingDoneButton(to textView: UITextView) {
+            guard let window = textView.window, let rootView = window.rootViewController?.view else { return }
+
+            var configuration = UIButton.Configuration.prominentGlass()
+            configuration.image = UIImage(systemName: "checkmark")
+            let button = UIButton(
+                configuration: configuration,
+                primaryAction: UIAction { [weak self] _ in self?.dismissKeyboard() }
+            )
+            button.tintColor = UIColor(parent.textColor)
+            button.accessibilityLabel = Bundle(for: UIButton.self)
+                .localizedString(forKey: "Done", value: "Done", table: nil)
+            button.translatesAutoresizingMaskIntoConstraints = false
+            window.addSubview(button)
+            let guide = rootView.keyboardLayoutGuide
+            if keyboardGuide !== guide {
+                releaseKeyboardGuide()
+                keyboardGuide = guide
+                UndockedKeyboardFollowing.begin(guide)
+            }
+            let trailingOnKeyboard = button.trailingAnchor.constraint(
+                equalTo: guide.trailingAnchor,
+                constant: -LemonadeTheme.spaces.spacing500
+            )
+            trailingOnKeyboard.priority = .defaultHigh
+
+            NSLayoutConstraint.activate([
+                button.widthAnchor.constraint(equalToConstant: LemonadeTheme.sizes.size1200),
+                button.heightAnchor.constraint(equalToConstant: LemonadeTheme.sizes.size1200),
+                trailingOnKeyboard,
+                button.trailingAnchor.constraint(
+                    lessThanOrEqualTo: window.safeAreaLayoutGuide.trailingAnchor,
+                    constant: -LemonadeTheme.spaces.spacing500
+                ),
+            ])
+            doneAboveKeyboard = button.bottomAnchor.constraint(
+                equalTo: guide.topAnchor,
+                constant: -LemonadeTheme.spaces.spacing200
+            )
+            doneBelowKeyboard = button.topAnchor.constraint(
+                equalTo: guide.bottomAnchor,
+                constant: LemonadeTheme.spaces.spacing200
+            )
+            floatingDoneButton = button
+            placeFloatingDoneButton(keyboardTop: rootView.convert(guide.layoutFrame, to: window).minY)
+
+            let keyboardIsUp = guide.layoutFrame.height > rootView.safeAreaInsets.bottom
+            button.alpha = keyboardIsUp ? 1 : 0
+            let center = NotificationCenter.default
+            center.addObserver(
+                self,
+                selector: #selector(keyboardWillShowFloatingDone),
+                name: UIResponder.keyboardWillShowNotification,
+                object: nil
+            )
+            center.addObserver(
+                self,
+                selector: #selector(keyboardWillHideFloatingDone),
+                name: UIResponder.keyboardWillHideNotification,
+                object: nil
+            )
+            center.addObserver(
+                self,
+                selector: #selector(keyboardWillChangeFrameFloatingDone),
+                name: UIResponder.keyboardWillChangeFrameNotification,
+                object: nil
+            )
+            center.addObserver(
+                self,
+                selector: #selector(keyboardDidChangeFrameFloatingDone),
+                name: UIResponder.keyboardDidChangeFrameNotification,
+                object: nil
+            )
+            DispatchQueue.main.async { [weak self] in self?.revealOverUndockedKeyboard() }
+        }
+
+        func removeFloatingDoneButton() {
+            let center = NotificationCenter.default
+            center.removeObserver(self, name: UIResponder.keyboardWillShowNotification, object: nil)
+            center.removeObserver(self, name: UIResponder.keyboardWillHideNotification, object: nil)
+            center.removeObserver(self, name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
+            center.removeObserver(self, name: UIResponder.keyboardDidChangeFrameNotification, object: nil)
+            floatingDoneButton?.removeFromSuperview()
+            floatingDoneButton = nil
+            isHidingFloatingDoneButton = false
+            doneAboveKeyboard = nil
+            doneBelowKeyboard = nil
+        }
+
+        @available(iOS 26.0, *)
+        @objc private func keyboardWillShowFloatingDone(_ notification: Notification) {
+            guard let button = floatingDoneButton, !isHidingFloatingDoneButton else { return }
+            if let window = button.window,
+               let end = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
+               let frame = KeyboardMotion.onScreen(end, in: window), frame.maxY >= window.bounds.maxY - 1 {
+                placeFloatingDoneButton(keyboardTop: frame.minY)
+            }
+            slide(button, with: notification) {
+                button.transform = .identity
+                button.alpha = 1
+            }
+        }
+
+        @available(iOS 26.0, *)
+        @objc private func keyboardWillChangeFrameFloatingDone(_ notification: Notification) {
+            guard let button = floatingDoneButton, !isHidingFloatingDoneButton, let window = button.window,
+                  let end = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
+                  let frame = KeyboardMotion.onScreen(end, in: window),
+                  frame.maxY >= window.bounds.maxY - 1 else { return }
+            placeFloatingDoneButton(keyboardTop: frame.minY)
+        }
+
+        @objc private func keyboardDidChangeFrameFloatingDone() {
+            revealOverUndockedKeyboard()
+        }
+
+        /// A floating keyboard can post an empty frame when it appears, so its position is read from
+        /// the layout guide, which follows it.
+        private func revealOverUndockedKeyboard() {
+            guard let button = floatingDoneButton, !isHidingFloatingDoneButton, let window = button.window,
+                  let guide = keyboardGuide, let owner = guide.owningView else { return }
+            let frame = owner.convert(guide.layoutFrame, to: window)
+            guard frame.height > owner.safeAreaInsets.bottom, frame.maxY < window.bounds.maxY - 1 else { return }
+            placeFloatingDoneButton(keyboardTop: frame.minY)
+            button.transform = .identity
+            button.alpha = 1
+        }
+
+        /// A floating keyboard dragged near the top leaves no room above it, so the button goes below.
+        private func placeFloatingDoneButton(keyboardTop: CGFloat) {
+            guard let button = floatingDoneButton, let window = button.window,
+                  let above = doneAboveKeyboard, let below = doneBelowKeyboard else { return }
+            let spaceAbove = keyboardTop - window.safeAreaInsets.top
+            let fitsAbove = spaceAbove >= LemonadeTheme.sizes.size1200 + 2 * LemonadeTheme.spaces.spacing200
+            guard above.isActive != fitsAbove || below.isActive == fitsAbove else { return }
+            NSLayoutConstraint.deactivate([fitsAbove ? below : above])
+            NSLayoutConstraint.activate([fitsAbove ? above : below])
+        }
+
+        @available(iOS 26.0, *)
+        @objc private func keyboardWillHideFloatingDone(_ notification: Notification) {
+            if let window = floatingDoneButton?.window,
+               let end = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
+               KeyboardMotion.onScreen(end, in: window) != nil {
+                // Switching to a floating keyboard posts a hide whose end frame is still on screen.
+                revealOverUndockedKeyboard()
+                return
+            }
+            guard let button = floatingDoneButton else { return }
+            isHidingFloatingDoneButton = true
+            slide(button, with: notification) { [weak self] in
+                guard let self else { return }
+                self.removeFloatingDoneButton()
+                if let textView = self.textView { self.syncFloatingDoneButton(for: textView) }
+            }
+        }
+
+        /// The layout guide has already jumped to the keyboard's end frame, so a transform carries the
+        /// button there from the keyboard's start frame.
+        private func slide(_ button: UIButton, with notification: Notification, completion: @escaping () -> Void) {
+            guard let motion = KeyboardMotion(notification, in: button) else { return completion() }
+            // Keyboard notifications arrive inside the keyboard's animation.
+            UIView.performWithoutAnimation {
+                button.transform = CGAffineTransform(translationX: 0, y: motion.startOffset)
+                button.alpha = 1
+            }
+            UIView.animate(withDuration: motion.duration, delay: 0, options: motion.options) {
+                button.transform = CGAffineTransform(translationX: 0, y: motion.endOffset)
+            } completion: { _ in
+                completion()
+            }
         }
 
         /// The page scroll view never brings a UITextView above the keyboard on its own: the text
@@ -216,6 +477,7 @@ internal struct LemonadeUITextView: UIViewRepresentable {
                 guard let self, let textView else { return }
                 self.reveal(textView.bounds, of: textView)
             }
+            if #available(iOS 26.0, *) { syncFloatingDoneButton(for: textView) }
             if !parent.isFocused { parent.isFocused = true }
         }
 
@@ -225,6 +487,7 @@ internal struct LemonadeUITextView: UIViewRepresentable {
                 name: UIResponder.keyboardDidShowNotification,
                 object: nil
             )
+            if #available(iOS 26.0, *) { syncFloatingDoneButton(for: textView) }
             if parent.isFocused { parent.isFocused = false }
         }
     }
