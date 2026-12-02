@@ -107,6 +107,7 @@ Nothing to build: these exist so a prototype runs in a browser.
 | `lmnd-kit-row-data` | `LemonadeUi.ContentListItem`s in a `Column`, without dividers | The same, in a `VStack` | Parts: `__row`: one `ContentListItem`. `__group`: a row with its sub-rows under it, a size smaller. |
 | `lmnd-kit-select-item` | `LemonadeUi.SelectListItem` | `LemonadeUi.SelectListItem` | Parts: `__leading`: `leadingSlot`. `__support`: `supportText`. |
 | `lmnd-kit-timeline` | `LemonadeUi.HistoryTimeline`; without a modifier, `HistoryTimelineVariant.Events` | `LemonadeUi.HistoryTimeline` | `--steps`: `variant = HistoryTimelineVariant.Steps` / `.steps` Parts: `__item`: one `HistoryTimelineItem` in `items`, with `__label` its `label`, `__subheading` its `subheading` and `__description` its `description`. `__item--current`, `__item--active`: `currentIndex`. `__item--completed`, `__item--next`: rows before and after `currentIndex`. `__item--positive`, `__item--critical`, `__item--error`: `voice = HistoryItemVoice.Positive`, `Critical`. `__indicator`: the dot or step mark; the component draws it. |
+| `lmnd-kit-progress-stepper` | `LemonadeUi.ProgressStepper` | `LemonadeUi.ProgressStepper` | Parts: `__item`: one `ProgressStepperItem` in `items`, with `__label` its `label` and `__subheading` its `subheading`. `__item--completed`: the first `completedSteps` steps. `__item--current`: the step at index `completedSteps`. `__item--failed`: that step with `isFailed = true`. `__bar`: the item's bar; the component draws it. |
 | `lmnd-kit-swipe-row` | `LemonadeUi.SwipeActionRow` | `LemonadeUi.SwipeActionRow` | `--two`: two trailing `SwipeAction`s instead of one Parts: `__content`: `content`. `__actions`: `trailingActions`, one `SwipeAction` each. |
 | `lmnd-kit-content-card` | **No Lemonade component** | **No Lemonade component** | |
 | `lmnd-kit-menu-footer` | **No Lemonade component**: centred `LemonadeUi.Text` in `contentTertiary` under the last card | The same | |
@@ -142,6 +143,7 @@ These parts arrange a block's other parts. The component lays itself out, so the
 - `lmnd-kit-field__label-row`
 - `lmnd-kit-list-item__content`
 - `lmnd-kit-list-item__row`
+- `lmnd-kit-progress-stepper__text`
 - `lmnd-kit-search__box`
 - `lmnd-kit-select-item__content`
 - `lmnd-kit-tab-bar__bar`

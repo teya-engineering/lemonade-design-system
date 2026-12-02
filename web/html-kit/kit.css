@@ -1381,6 +1381,86 @@ label.lmnd-kit-list-item:active .lmnd-kit-list-item__row {
 .lmnd-kit-timeline__item--completed .lmnd-kit-timeline__indicator > .lmnd-icon { color: var(--lmnd-color-bg-positive); }
 .lmnd-kit-timeline__item--error .lmnd-kit-timeline__indicator > .lmnd-icon { color: var(--lmnd-color-bg-critical); }
 
+/* ---------- Progress stepper ---------- */
+
+/* An item without a modifier is upcoming. Text under the first item aligns to the start, under the last to
+   the end, and under any other to the centre. */
+.lmnd-kit-progress-stepper {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lmnd-spacing-100);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lmnd-kit-progress-stepper__item {
+  --lmnd-kit-stepper-bar: var(--lmnd-color-bg-elevated-high);
+  --lmnd-kit-stepper-label: var(--lmnd-color-content-tertiary);
+  --lmnd-kit-stepper-subheading: var(--lmnd-color-content-tertiary);
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--lmnd-spacing-200);
+  min-width: 0;
+  text-align: center;
+}
+
+.lmnd-kit-progress-stepper__item:last-child { text-align: end; }
+.lmnd-kit-progress-stepper__item:first-child { text-align: start; }
+
+:is(.lmnd-kit-progress-stepper__item--completed, .lmnd-kit-progress-stepper__item--failed) {
+  --lmnd-kit-stepper-label: var(--lmnd-color-content-primary);
+  --lmnd-kit-stepper-subheading: var(--lmnd-color-content-secondary);
+}
+
+.lmnd-kit-progress-stepper__item--completed { --lmnd-kit-stepper-bar: var(--lmnd-color-bg-positive); }
+.lmnd-kit-progress-stepper__item--failed { --lmnd-kit-stepper-bar: var(--lmnd-color-bg-critical); }
+
+.lmnd-kit-progress-stepper__bar {
+  position: relative;
+  height: var(--lmnd-size-100);
+  overflow: hidden;
+  border-radius: var(--lmnd-radius-full);
+  corner-shape: round;
+  background: var(--lmnd-kit-stepper-bar);
+}
+
+.lmnd-kit-progress-stepper__text {
+  display: flex;
+  flex-direction: column;
+}
+
+.lmnd-kit-progress-stepper__label { color: var(--lmnd-kit-stepper-label); }
+.lmnd-kit-progress-stepper__subheading { color: var(--lmnd-kit-stepper-subheading); }
+
+.lmnd-kit-progress-stepper__item--current .lmnd-kit-progress-stepper__bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, var(--lmnd-color-bg-positive), transparent);
+  transform-origin: left;
+  animation:
+    lmnd-kit-progress-stepper-fill 2s infinite,
+    lmnd-kit-progress-stepper-fade 2s linear infinite;
+}
+
+@keyframes lmnd-kit-progress-stepper-fill {
+  0% { transform: scaleX(0); animation-timing-function: ease-in-out; }
+  80%, 100% { transform: none; }
+}
+
+@keyframes lmnd-kit-progress-stepper-fade {
+  0%, 60% { opacity: 1; }
+  80%, 100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lmnd-kit-progress-stepper__item--current .lmnd-kit-progress-stepper__bar::after {
+    animation: none;
+  }
+}
+
 /* ---------- Swipe action row (revealed) ---------- */
 
 .lmnd-kit-swipe-row {
