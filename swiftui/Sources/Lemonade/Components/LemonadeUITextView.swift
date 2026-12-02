@@ -24,7 +24,7 @@ internal struct LemonadeUITextView: UIViewRepresentable {
     var onTextChange: ((String) -> Void)?
 
     func makeUIView(context: Context) -> UITextView {
-        let textView = UITextView()
+        let textView = LemonadeActivatableTextView()
         textView.delegate = context.coordinator
         textView.backgroundColor = .clear
         textView.textContainerInset = .zero
@@ -227,6 +227,16 @@ internal struct LemonadeUITextView: UIViewRepresentable {
             )
             if parent.isFocused { parent.isFocused = false }
         }
+    }
+}
+
+/// Hosted in SwiftUI, a UITextView answers VoiceOver's double-tap with `false` and the fallback
+/// tap never reaches it, so editing never starts.
+final class LemonadeActivatableTextView: UITextView {
+    override func accessibilityActivate() -> Bool {
+        guard isEditable else { return super.accessibilityActivate() }
+        becomeFirstResponder()
+        return true
     }
 }
 #endif
