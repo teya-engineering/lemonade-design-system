@@ -1,11 +1,15 @@
+/// <reference types="vite/client" />
 import { describe, expect, it } from 'vitest'
 import { iconNames, flagNames, brandLogoNames } from '../src/index'
 
+const sourceNames = (files: Record<string, unknown>) =>
+  Object.keys(files).map((path) => path.slice(path.lastIndexOf('/') + 1, -'.svg'.length)).sort()
+
 describe('asset manifests', () => {
-  it('lists every asset', () => {
-    expect(iconNames).toHaveLength(298)
-    expect(flagNames).toHaveLength(265)
-    expect(brandLogoNames).toHaveLength(39)
+  it('lists every asset in svg/', () => {
+    expect([...iconNames].sort()).toEqual(sourceNames(import.meta.glob('../../svg/icons/*.svg')))
+    expect([...flagNames].sort()).toEqual(sourceNames(import.meta.glob('../../svg/flags/*.svg')))
+    expect([...brandLogoNames].sort()).toEqual(sourceNames(import.meta.glob('../../svg/brandLogos/*.svg')))
   })
 
   it('uses kebab-case icon names', () => {
