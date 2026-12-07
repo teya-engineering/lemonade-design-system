@@ -20,7 +20,7 @@ public enum SymbolContainerVoice {
         case .info: return LemonadeTheme.colors.content.contentInfo
         case .positive: return LemonadeTheme.colors.content.contentPositive
         case .brand: return LemonadeTheme.colors.content.contentOnBrandHigh
-        case .brandSubtle: return LemonadeTheme.colors.content.contentOnBrandHigh
+        case .brandSubtle: return LemonadeTheme.colors.content.contentBrandHigh
         }
     }
 
