@@ -7,7 +7,18 @@ on:
   pull_request:
     paths:
       - 'figma/**'
+      - 'svg/**'
+      - 'scripts/check-asset-parity.mjs'
       - 'kmp/**/api/**'
+      # The React snippets are type-checked against these, so a prop renamed here
+      # has to re-run the check that proves the templates still compile.
+      - 'web/src/components/**'
+      - 'web/src/react/**'
+      # The React check runs `npm ci` in web/ and type-checks with its TypeScript, so a
+      # dependency, manifest or Node change alters what this job proves.
+      - 'web/package.json'
+      - 'web/package-lock.json'
+      - 'web/.nvmrc'
       - '.github/workflows/figma_code_connect.yml'
 
 concurrency:
@@ -27,9 +38,25 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
 
       - name: Snippets compile against the sources
         run: node figma/scripts/check-templates.mjs
+
+      # The React check renders every template and hands the snippets to tsc, so it
+      # needs the web package's compiler and React types.
+      - name: Install the web package
+        run: npm ci
+        working-directory: web
+
+      - name: React snippets type-check against the components
+        run: node figma/scripts/check-react-snippets.mjs
+
+      # An SVG with no drawable, imageset, enum entry or web asset ships to one platform
+      # only. A presence check, since regenerating in CI rewrites every PDF's timestamp.
+      - name: Every SVG has its generated assets
+        run: node scripts/check-asset-parity.mjs
 
       # The generator writes nothing when an asset fails to validate, so a clean
       # tree alone would pass a failed run — the exit code is the real signal.

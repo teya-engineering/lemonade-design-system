@@ -1,24 +1,28 @@
 # Figma Code Connect
 
-Maps Lemonade Figma components to their call sites on **both platforms**, so Figma
-Dev Mode and MCP-driven agents emit real `LemonadeUi.*` code instead of raw layer
-output. One Figma component, two labels: `Compose` and `SwiftUI`.
+Maps Lemonade Figma components to their call sites, so Figma Dev Mode and MCP-driven
+agents emit real Lemonade code instead of raw layer output. One Figma component, three
+labels: `Compose`, `SwiftUI` and `React`.
 
 ## Layout
 
 ```
-figma.compose.config.json   label "Compose", language "kotlin", reads connect/
-figma.swiftui.config.json   label "SwiftUI", language "swift",  reads connect-swiftui/
-icons.manifest.json         Figma icon name -> node id        (shared by both platforms)
-flags.manifest.json         Figma flag name -> node id        (shared by both platforms)
-brand-logos.manifest.json   Figma brand logo name -> node id  (shared by both platforms)
+figma.compose.config.json   label "Compose", language "kotlin",     reads connect/
+figma.swiftui.config.json   label "SwiftUI", language "swift",      reads connect-swiftui/
+figma.react.config.json     label "React",   language "typescript", reads connect-react/
+icons.manifest.json         Figma icon name -> node id        (Compose and SwiftUI)
+flags.manifest.json         Figma flag name -> node id        (Compose and SwiftUI)
+brand-logos.manifest.json   Figma brand logo name -> node id  (Compose and SwiftUI)
 connect/                    Compose templates
 connect-swiftui/            SwiftUI templates
   icons/                    GENERATED — do not edit
   flags/                    GENERATED — do not edit
   brand-logos/              GENERATED — do not edit
+connect-react/              React templates
 shared/                     helpers templates import: slots, time pickers, bottom sheets
 scripts/generate-asset-templates.mjs
+scripts/check-templates.mjs           Kotlin and Swift snippets resolve
+scripts/check-react-snippets.mjs      React snippets type-check
 ```
 
 ## Assets
@@ -59,12 +63,33 @@ themselves.
 Each label is published separately from its own config, which is the structure
 Figma documents for multi-framework repos.
 
-**Neither config is named `figma.config.json` on purpose.** That is the CLI's
+The `React` label reads `connect-react/` and emits TypeScript, written the same way as the
+other two: Code Connect v2 dropped the framework-specific parsers, so React is not a native
+parser here either — every label is `parser: "html"` with tagged templates.
+
+Web has no asset templates: an icon reaches a React call site as a name, not an enum entry,
+so there is nothing to map one-to-one. The React `Icon` template reads the swapped
+instance's name instead of running its template, which is what Compose does. Figma names its
+icon components exactly as the package names the files, so no translation is needed — and
+because a name that failed to read would fall back to another valid icon and type-check
+anyway, the checker stubs a distinctive glyph and fails if a template that asks for the
+swapped asset does not emit it.
+
+`npm run check` renders every React template for every combination of its enum and boolean
+properties and hands the snippets to `tsc` against the component sources, so a prop the
+component does not take, an enum spelled the platform's way, or a placeholder that is not a
+valid expression fails offline. It derives the combinations from each template's own
+`getEnum` maps and reports the total it checked, so a vocabulary added in Figma is covered
+without editing the checker.
+
+**No config is named `figma.config.json` on purpose.** That is the CLI's
 default filename, so a bare `figma connect publish` would silently publish just
 that one platform and report success. Always pass `--config`.
 
-Templates are **parserless** — they emit Kotlin or Swift as strings via
-`` figma.kotlin`...` `` / `` figma.swift`...` ``. Nothing is added to `kmp/ui` or
+Templates are **parserless** — they emit Kotlin, Swift or TypeScript as strings via a
+tagged template. The pinned CLI exposes `code`, `html`, `kotlin`, `swift` and `tsx`; there
+is no `typescript`, and an undefined tag throws inside Figma, which publishes as an empty
+snippet rather than failing the upload. React uses `` figma.code`...` ``. Nothing is added to `kmp/ui` or
 `swiftui/Sources`, so this has no effect on either published API surface or the
 Binary Compatibility Validator baseline.
 
@@ -117,9 +142,10 @@ a platform's components without its assets — Figma resolves a nested icon by
 node, and a label with no template for that node falls back to another label's,
 so a missing SwiftUI icon renders the *Kotlin* snippet inside a Swift call.
 
-The components file also carries a `React` label published from outside this
-repo. Labels are independent namespaces; publishing these two does not touch
-it.
+Labels are independent namespaces, so publishing `React` from here owns that label
+outright, replacing any mapping another repo set. That is intended: the web components
+live here now. Until a template exists under `connect-react/`, the config matches
+nothing and `publish:react` errors rather than publishing an empty label.
 
 ## A note on auditing coverage
 
@@ -132,7 +158,7 @@ acted on.
 
 ## Components
 
-Thirty-eight components on both platforms, seven Compose-only ones (`Dropdown`,
+Forty components on both platforms, seven Compose-only ones (`Dropdown`,
 `DropdownItem`, `BottomTabBar`, `BottomSheet`, `TimePicker`, `TimeInput`,
 `TimePickerDialog`), and nine internal parts they nest, all hand-written. A few
 needed more than a property lookup:
@@ -161,7 +187,16 @@ needed more than a property lookup:
   compose optional arguments with a **leading** comma. Kotlin permits either.
 - `TextField.input` is a `Binding` on SwiftUI, so the snippet emits
   `.constant("…")` — it keeps the designed text visible and compiles as written;
-  swap it for real `@State` when wiring the screen up.
+  swap it for real `@State` when wiring the screen up. `TextArea` does the same.
+- `TextArea`'s counter is a text property ("0/1000"), so the template reads the
+  number after the slash as `maxLength`, and emits a `// TODO:` when the text has
+  no number. The leading and trailing slots it inherited from `TextField` have no
+  code equivalent and are not read.
+- `ProgressStepper`'s `value` ("2/3") becomes `completedSteps`, the number before
+  the slash. With `hasStepTitle?` on, the template reads each `.Stepper Item`'s
+  title and subheading; with it off, it emits three empty items. The library
+  only has three-step variants, so a stepper of any other length can't come
+  from Figma.
 
 - `SearchField`'s query and placeholder are text layers rather than properties,
   read with `findText('Value')` / `findText('Placeholder')`. In the filled
@@ -185,6 +220,7 @@ needed more than a property lookup:
   overloads, Icon and Text only. `◇ Theme` value `Violet Subtle` becomes
   `ThemedHue.Violet.subtle` / `.violet.subtle`. The Compose overloads are
   `@ExperimentalLemonadeApi`, so its snippet carries a NOTE about opting in.
+  `Tag (Themed)` works the same way and maps to Tag's `theme:` overload.
 
 - `Tabs` resolves its tab children the way SegmentedControl does, through a
   `TabItem` template on the internal `_Tab Item` component. Its `◇ Items` variant
@@ -216,10 +252,12 @@ needed more than a property lookup:
   `INSTANCE_SWAP` properties inline directly. Templates are bundled at publish
   time, so a helper import costs nothing at runtime; helpers must live under
   `figma/` outside the `connect*/**/*.figma.ts` globs.
-- `Tooltip` maps all thirteen indicator placements. `History Timeline` resolves
-  its rows through a `.History Item` template, which reads its text from the
-  nested content instance and its voice from the nested indicator via
-  `metadata.props`, then folds the current row into `currentIndex`.
+- `Tooltip` maps all thirteen indicator placements. `History Timeline` reads
+  its rows from `Items Slot`. An Events row reads its text from the nested
+  content instance and its voice and current flag from its indicator, and the
+  current row becomes `currentIndex`. A Steps row reports its indicator's
+  Completed, Current, Error or Next state instead; `shared/history.ts` folds
+  those into `currentIndex`, and an Error row gets `voice = Critical`.
 
 - `SwipeActionRow` maps its placement onto `leadingActions` or
   `trailingActions`, and renders its row content from the `Sliding Item` slot.

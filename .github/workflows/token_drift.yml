@@ -11,6 +11,7 @@ on:
   pull_request:
     paths:
       - 'tokens/**'
+      - 'svg/**'
       - 'scripts/*token*'
       - 'scripts/*resource-file-loading*'
       - 'scripts/web-*'
@@ -18,6 +19,23 @@ on:
       - 'web/styles/**'
       - 'web/src/*.generated.ts'
       - 'web/llms.txt'
+      - 'web/tokens.json'
+      # The component vocabularies web mirrors. Named file by file rather than as whole
+      # trees, so a KMP or SwiftUI PR only pays for the Kotlin job when it touches an enum
+      # web has to match. Extend this with each component.
+      - 'kmp/core/src/commonMain/kotlin/com/teya/lemonade/core/LemonadeAssetSize.kt'
+      - 'swiftui/Sources/Lemonade/Components/LemonadeIcon.swift'
+      - 'swiftui/Sources/Lemonade/Components/LemonadeSpinner.swift'
+      - 'kmp/core/src/commonMain/kotlin/com/teya/lemonade/core/Button.kt'
+      - 'swiftui/Sources/Lemonade/Components/LemonadeButton.swift'
+      - 'swiftui/Sources/Lemonade/Components/LemonadeIconButton.swift'
+      - 'web/src/asset-size.ts'
+      - 'web/src/components/**/*.types.ts'
+      # components.css and lemonade.css are generated from these, so a component
+      # stylesheet edited without regenerating has to fail here.
+      - 'web/src/components/**/*.css'
+      # The hand-written half of llms.txt, which the converter appends verbatim.
+      - 'web/llms-components.md'
       - 'web/tokens.json'
       - 'web/assets/**'
       - '.claude/skills/generate-tokens/**'
@@ -48,15 +66,21 @@ jobs:
       - name: Regenerate tokens
         run: .claude/skills/generate-tokens/scripts/run-converters.sh --all
 
-      # web-text-style-converter is driven by text-styles.json, not tokens/*.tokens.json,
-      # so run-converters.sh never calls it. Without this step, an out-of-date
-      # typography.css / text-styles.generated.ts would never be caught by the drift
-      # assertion below. web-css-bundle must re-run after it, since lemonade.css
-      # concatenates typography.css.
+      # web-text-style-converter is driven by text-styles.json as well as
+      # typography.tokens.json, and run-converters.sh only calls it for the latter.
+      # Without this step, an out-of-date typography.css / text-styles.generated.ts
+      # would never be caught by the drift assertion below. web-css-bundle must re-run
+      # after it, since lemonade.css concatenates typography.css.
       - name: Regenerate text styles
         run: |
           "$HOME/.local/kotlin-2.3.20/kotlinc/bin/kotlin" scripts/web-text-style-converter.main.kts
           "$HOME/.local/kotlin-2.3.20/kotlinc/bin/kotlin" scripts/web-css-bundle.main.kts
+
+      # web-svg-converter reads svg/, not tokens/, so run-converters.sh never calls it.
+      # web-llms-txt-converter lists the same svg/ names, and run-converters.sh --all has
+      # already run it.
+      - name: Regenerate web assets
+        run: '"$HOME/.local/kotlin-2.3.20/kotlinc/bin/kotlin" scripts/web-svg-converter.main.kts'
 
       - name: DTCG loader unit test
         run: '"$HOME/.local/kotlin-2.3.20/kotlinc/bin/kotlin" scripts/kmp-loader-dtcg-test.main.kts'
@@ -72,6 +96,9 @@ jobs:
 
       - name: Text style parity with SwiftUI
         run: '"$HOME/.local/kotlin-2.3.20/kotlinc/bin/kotlin" scripts/web-text-style-parity-check.main.kts'
+
+      - name: Component vocabulary parity with KMP and SwiftUI
+        run: '"$HOME/.local/kotlin-2.3.20/kotlinc/bin/kotlin" scripts/web-component-enum-parity-check.main.kts'
 
       - name: Fail if generated code drifted
         run: |

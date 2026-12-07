@@ -17,9 +17,24 @@ public enum LemonadeHistoryItemVoice {
     }
 }
 
+// MARK: - LemonadeHistoryTimelineVariant
+
+/// How a ``LemonadeUi/HistoryTimeline(items:currentIndex:variant:)`` styles the rows around its
+/// current step.
+public enum LemonadeHistoryTimelineVariant {
+    /// A record of updates as they happen, such as transactions or order status. Only the current
+    /// row takes its voice colour; every other row is muted.
+    case events
+    /// A known path of steps, such as card activation. Rows before the current one show a check,
+    /// the current row shows an in-progress ring with an animated positive gradient line, and rows
+    /// after it are muted with a dashed line and tertiary labels. A reached row with a critical
+    /// voice shows an error icon instead.
+    case steps
+}
+
 // MARK: - LemonadeHistoryTimelineItem
 
-/// Describes a single row inside a ``LemonadeUi/HistoryTimeline(items:currentIndex:)``.
+/// Describes a single row inside a ``LemonadeUi/HistoryTimeline(items:currentIndex:variant:)``.
 ///
 /// Use `contentSlot` to inject arbitrary view content (e.g. a button, tag, or nested
 /// layout) below the description.
@@ -36,7 +51,9 @@ public struct LemonadeHistoryTimelineItem {
     ///   - label: Primary row text.
     ///   - subheading: Optional secondary text shown immediately below the label.
     ///   - description: Optional tertiary paragraph shown below the subheading.
-    ///   - voice: Semantic color of the indicator dot when this row is the current step.
+    ///   - voice: Semantic color of the indicator dot when this row is the current step. In a
+    ///     ``LemonadeHistoryTimelineVariant/steps`` timeline, `.critical` marks a reached step
+    ///     as failed; other voices are ignored.
     ///   - contentSlot: Optional view builder for custom content rendered below the
     ///     description (e.g. a button or tag).
     public init<Content: View>(
@@ -80,6 +97,10 @@ public extension LemonadeUi {
     /// For rows with custom content (buttons, tags, etc.), set `contentSlot` on the
     /// ``LemonadeHistoryTimelineItem``.
     ///
+    /// Set `variant` to ``LemonadeHistoryTimelineVariant/steps`` for a stepper: rows before the
+    /// current one show a check, the current row shows an in-progress ring, and upcoming rows are
+    /// muted with a dashed line. A reached row with a `.critical` voice shows an error icon instead.
+    ///
     /// ## Usage
     /// ```swift
     /// LemonadeUi.HistoryTimeline(
@@ -98,20 +119,35 @@ public extension LemonadeUi {
     ///     ],
     ///     currentIndex: 0
     /// )
+    ///
+    /// LemonadeUi.HistoryTimeline(
+    ///     items: [
+    ///         LemonadeHistoryTimelineItem(label: "Invitation accepted"),
+    ///         LemonadeHistoryTimelineItem(label: "Logs into the app"),
+    ///         LemonadeHistoryTimelineItem(label: "Card activation")
+    ///     ],
+    ///     currentIndex: 1,
+    ///     variant: .steps
+    /// )
     /// ```
     ///
     /// - Parameters:
     ///   - items: Ordered list of rows to display.
     ///   - currentIndex: Index of the row to render as the current step. Pass `nil`
-    ///     to render every row in its non-current (muted) state. Defaults to `0`.
+    ///     to render every row in its non-current (muted) state. Defaults to `0`. In a
+    ///     ``LemonadeHistoryTimelineVariant/steps`` timeline, an index past the last row
+    ///     shows every step completed.
+    ///   - variant: How rows around the current step are styled. Defaults to `.events`.
     @ViewBuilder
     static func HistoryTimeline(
         items: [LemonadeHistoryTimelineItem],
-        currentIndex: Int? = 0
+        currentIndex: Int? = 0,
+        variant: LemonadeHistoryTimelineVariant = .events
     ) -> some View {
         LemonadeHistoryTimelineView(
             items: items,
-            currentIndex: currentIndex
+            currentIndex: currentIndex,
+            variant: variant
         )
     }
 }
@@ -122,19 +158,76 @@ private enum HistoryTimelineMetrics {
     static let indicatorWidth: CGFloat = 20
     static let dotSize: CGFloat = 10
     static let dotTopOffset: CGFloat = 7
-    static let lineThickness: CGFloat = 1
+    static let dotLineGap: CGFloat = 6
+    static let stepsDotAreaHeight: CGFloat = 24
+    static let stepsRingSize: CGFloat = 16
+    static let stepsActiveDotSize: CGFloat = 8
+    static let stepsLineInset: CGFloat = 2
+    static let stepsDashPeriod: CGFloat = 10
+    static let stepsDashFraction: CGFloat = 0.4
+}
+
+private enum HistoryItemState {
+    case current
+    case inactive
+    case completed
+    case error
+    case active
+    case next
+
+    init(
+        index: Int,
+        currentIndex: Int?,
+        voice: LemonadeHistoryItemVoice,
+        variant: LemonadeHistoryTimelineVariant
+    ) {
+        switch variant {
+        case .events:
+            self = index == currentIndex ? .current : .inactive
+        case .steps:
+            guard let currentIndex, index <= currentIndex else {
+                self = .next
+                return
+            }
+            if voice == .critical {
+                self = .error
+            } else {
+                self = index == currentIndex ? .active : .completed
+            }
+        }
+    }
+
+    func stepStatus(index: Int, count: Int) -> String? {
+        let status: String
+        switch self {
+        case .completed: status = "Completed"
+        case .error: status = "Failed"
+        case .active: status = "Current"
+        case .next: status = "Upcoming"
+        case .current, .inactive: return nil
+        }
+        return "\(status), step \(index + 1) of \(count)"
+    }
 }
 
 private struct LemonadeHistoryTimelineView: View {
     let items: [LemonadeHistoryTimelineItem]
     let currentIndex: Int?
+    let variant: LemonadeHistoryTimelineVariant
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                let state = HistoryItemState(
+                    index: index,
+                    currentIndex: currentIndex,
+                    voice: item.voice,
+                    variant: variant
+                )
                 CoreHistoryTimelineItemView(
                     item: item,
-                    isCurrent: index == currentIndex,
+                    state: state,
+                    stepStatus: state.stepStatus(index: index, count: items.count),
                     isLast: index == items.count - 1
                 )
             }
@@ -144,13 +237,22 @@ private struct LemonadeHistoryTimelineView: View {
 
 private struct CoreHistoryTimelineItemView: View {
     let item: LemonadeHistoryTimelineItem
-    let isCurrent: Bool
+    let state: HistoryItemState
+    let stepStatus: String?
     let isLast: Bool
 
     private var dotColor: Color {
-        isCurrent
-            ? item.voice.currentColor
-            : LemonadeTheme.colors.border.borderNeutralMedium
+        switch state {
+        case .current: return item.voice.currentColor
+        case .inactive, .completed, .error, .active, .next: return LemonadeTheme.colors.border.borderNeutralMedium
+        }
+    }
+
+    private var labelColor: Color {
+        switch state {
+        case .next: return LemonadeTheme.colors.content.contentTertiary
+        case .current, .inactive, .completed, .error, .active: return LemonadeTheme.colors.content.contentPrimary
+        }
     }
 
     var body: some View {
@@ -159,39 +261,48 @@ private struct CoreHistoryTimelineItemView: View {
                 .frame(width: HistoryTimelineMetrics.indicatorWidth)
 
             VStack(alignment: .leading, spacing: LemonadeTheme.spaces.spacing200) {
-                VStack(alignment: .leading, spacing: 0) {
-                    LemonadeUi.Text(
-                        item.label,
-                        textStyle: LemonadeTypography.shared.bodyMediumMedium,
-                        color: LemonadeTheme.colors.content.contentPrimary
-                    )
-
-                    if let subheading = item.subheading {
+                VStack(alignment: .leading, spacing: LemonadeTheme.spaces.spacing200) {
+                    VStack(alignment: .leading, spacing: 0) {
                         LemonadeUi.Text(
-                            subheading,
+                            item.label,
+                            textStyle: LemonadeTypography.shared.bodyMediumMedium,
+                            color: labelColor
+                        )
+
+                        if let subheading = item.subheading {
+                            LemonadeUi.Text(
+                                subheading,
+                                textStyle: LemonadeTypography.shared.bodySmallRegular,
+                                color: LemonadeTheme.colors.content.contentSecondary
+                            )
+                        }
+                    }
+
+                    if let description = item.description {
+                        LemonadeUi.Text(
+                            description,
                             textStyle: LemonadeTypography.shared.bodySmallRegular,
                             color: LemonadeTheme.colors.content.contentSecondary
                         )
                     }
                 }
-
-                if let description = item.description {
-                    LemonadeUi.Text(
-                        description,
-                        textStyle: LemonadeTypography.shared.bodySmallRegular,
-                        color: LemonadeTheme.colors.content.contentSecondary
-                    )
-                }
+                .accessibilityElement(children: .combine)
+                .accessibilityValue(stepStatus ?? "")
 
                 if let contentSlot = item.contentSlot {
                     contentSlot()
                 }
             }
-            .padding(.bottom, isLast ? 0 : LemonadeTheme.spaces.spacing400)
+            .padding(.bottom, isLast ? 0 : LemonadeTheme.spaces.spacing600)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(alignment: .topLeading) {
-            HistoryItemIndicator(dotColor: dotColor, isLast: isLast)
+            switch state {
+            case .current, .inactive:
+                HistoryItemIndicator(dotColor: dotColor, isLast: isLast)
+            case .completed, .error, .active, .next:
+                HistoryStepsIndicator(state: state, isLast: isLast)
+            }
         }
     }
 }
@@ -199,6 +310,11 @@ private struct CoreHistoryTimelineItemView: View {
 private struct HistoryItemIndicator: View {
     let dotColor: Color
     let isLast: Bool
+
+    private var lineWidth: CGFloat { LemonadeTheme.borderWidth.base.border40 }
+
+    // Round caps extend past the path's endpoints by half the stroke, as in Figma.
+    private var lineCapRadius: CGFloat { lineWidth / 2 }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -213,13 +329,148 @@ private struct HistoryItemIndicator: View {
                 )
 
             if !isLast {
-                Rectangle()
+                Spacer()
+                    .frame(height: HistoryTimelineMetrics.dotLineGap - lineCapRadius)
+
+                Capsule()
                     .fill(LemonadeTheme.colors.border.borderNeutralMedium)
-                    .frame(width: HistoryTimelineMetrics.lineThickness)
+                    .frame(width: lineWidth)
                     .frame(maxHeight: .infinity)
+                    .padding(.bottom, -lineCapRadius)
             }
         }
         .frame(width: HistoryTimelineMetrics.indicatorWidth)
+    }
+}
+
+private struct HistoryStepsIndicator: View {
+    let state: HistoryItemState
+    let isLast: Bool
+
+    private var lineStyle: StrokeStyle {
+        StrokeStyle(lineWidth: LemonadeTheme.borderWidth.base.border50, lineCap: .round)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            marker
+                .frame(height: HistoryTimelineMetrics.stepsDotAreaHeight)
+
+            if !isLast {
+                line
+                    .frame(maxHeight: .infinity)
+                    .padding(.vertical, HistoryTimelineMetrics.stepsLineInset)
+            }
+        }
+        .frame(width: HistoryTimelineMetrics.indicatorWidth)
+    }
+
+    @ViewBuilder
+    private var marker: some View {
+        switch state {
+        case .completed:
+            LemonadeUi.Icon(
+                icon: .circleCheckSolid,
+                contentDescription: nil,
+                size: .medium,
+                tint: LemonadeTheme.colors.background.bgPositive
+            )
+        case .error:
+            LemonadeUi.Icon(
+                icon: .circleXSolid,
+                contentDescription: nil,
+                size: .medium,
+                tint: LemonadeTheme.colors.background.bgCritical
+            )
+        case .active:
+            ring.overlay {
+                Circle()
+                    .fill(LemonadeTheme.colors.background.bgNeutral)
+                    .frame(
+                        width: HistoryTimelineMetrics.stepsActiveDotSize,
+                        height: HistoryTimelineMetrics.stepsActiveDotSize
+                    )
+            }
+        case .next:
+            ring
+        case .current, .inactive:
+            EmptyView()
+        }
+    }
+
+    private var ring: some View {
+        Circle()
+            .fill(LemonadeTheme.colors.background.bgDefault)
+            .overlay {
+                Circle().strokeBorder(
+                    LemonadeTheme.colors.border.borderNeutralHigh,
+                    lineWidth: LemonadeTheme.borderWidth.base.border40
+                )
+            }
+            .frame(
+                width: HistoryTimelineMetrics.stepsRingSize,
+                height: HistoryTimelineMetrics.stepsRingSize
+            )
+    }
+
+    @ViewBuilder
+    private var line: some View {
+        switch state {
+        case .next:
+            HistoryStepsDashedLine()
+                .stroke(LemonadeTheme.colors.border.borderNeutralHigh, style: lineStyle)
+        case .active:
+            HistoryStepsLine()
+                .stroke(LemonadeTheme.colors.border.borderNeutralMedium, style: lineStyle)
+                .overlay { HistoryActiveLineFill(style: lineStyle) }
+        case .completed, .error, .current, .inactive:
+            HistoryStepsLine()
+                .stroke(LemonadeTheme.colors.border.borderNeutralMedium, style: lineStyle)
+        }
+    }
+}
+
+private struct HistoryActiveLineFill: View {
+    let style: StrokeStyle
+
+    var body: some View {
+        LemonadeProgressSweep(cycleDuration: 3) { progress, opacity in
+            GeometryReader { proxy in
+                let color = LemonadeTheme.colors.border.borderPositive
+                HistoryStepsLine()
+                    .stroke(
+                        LinearGradient(colors: [color, color.opacity(0)], startPoint: .top, endPoint: .bottom),
+                        style: style
+                    )
+                    .frame(height: proxy.size.height * progress)
+                    .opacity(opacity)
+            }
+        }
+    }
+}
+
+private struct HistoryStepsLine: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        return path
+    }
+}
+
+private struct HistoryStepsDashedLine: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        guard rect.height > 0 else { return path }
+        let periods = max(1, Int((rect.height / HistoryTimelineMetrics.stepsDashPeriod).rounded()))
+        let period = rect.height / CGFloat(periods)
+        let halfDash = period * HistoryTimelineMetrics.stepsDashFraction / 2
+        for index in 0...periods {
+            let center = rect.minY + CGFloat(index) * period
+            path.move(to: CGPoint(x: rect.midX, y: max(rect.minY, center - halfDash)))
+            path.addLine(to: CGPoint(x: rect.midX, y: min(rect.maxY, center + halfDash)))
+        }
+        return path
     }
 }
 
@@ -312,6 +563,19 @@ struct LemonadeHistoryTimeline_Previews: PreviewProvider {
                         )
                     ],
                     currentIndex: nil
+                )
+
+                LemonadeUi.HistoryTimeline(
+                    items: [
+                        LemonadeHistoryTimelineItem(label: "Invitation accepted", voice: .positive),
+                        LemonadeHistoryTimelineItem(
+                            label: "Logs into the Teya App",
+                            subheading: "Sofia needs to download the Teya app and log in."
+                        ),
+                        LemonadeHistoryTimelineItem(label: "Card activation")
+                    ],
+                    currentIndex: 1,
+                    variant: .steps
                 )
             }
             .padding()

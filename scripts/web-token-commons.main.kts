@@ -64,9 +64,9 @@ fun pxValue(px: Double): String {
  * opaque black. Emitting its hex would silently produce the wrong colour.
  */
 fun rgbValue(r: Double, g: Double, b: Double, a: Double): String {
-    val red = (r * 255).roundToInt()
-    val green = (g * 255).roundToInt()
-    val blue = (b * 255).roundToInt()
+    val red = channel(r)
+    val green = channel(g)
+    val blue = channel(b)
     val opaque = abs(a - 1.0) < 1e-6
     return if (opaque) {
         "rgb($red $green $blue)"
@@ -74,3 +74,80 @@ fun rgbValue(r: Double, g: Double, b: Double, a: Double): String {
         "rgb($red $green $blue / ${trimNumber(a)})"
     }
 }
+
+/** The same colour in the comma `rgba()` form, alpha always written: older JS colour parsers read only this. */
+fun rgbaValue(r: Double, g: Double, b: Double, a: Double): String =
+    "rgba(${channel(r)}, ${channel(g)}, ${channel(b)}, ${trimNumber(a)})"
+
+private fun channel(component: Double): Int = (component * 255).roundToInt()
+
+/** JS key for a token leaf: numeric steps stay numeric (`400`), names are camelCased (`focusRing`). */
+fun jsKey(leaf: String, strip: String?): String {
+    val trimmed = if (strip != null) leaf.removePrefix("$strip-") else leaf
+    if (trimmed.all { it.isDigit() }) return trimmed
+    return camelCase(trimmed)
+}
+
+/** `green-lime` -> `greenLime`. */
+fun camelCase(kebab: String): String =
+    kebab.split("-").mapIndexed { index, word ->
+        if (index == 0) word else word.replaceFirstChar { it.uppercase() }
+    }.joinToString("")
+
+fun jsString(value: String): String =
+    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+/** One leaf of a generated JS object: its key path and its value as source text. */
+data class JsEntry(val path: List<String>, val literal: String)
+
+private class JsNode {
+    val children = LinkedHashMap<String, Any>()
+}
+
+private fun jsTree(entries: List<JsEntry>): JsNode {
+    val root = JsNode()
+    entries.forEach { entry ->
+        var node = root
+        entry.path.dropLast(1).forEach { key ->
+            val child = node.children.getOrPut(key) { JsNode() }
+            require(child is JsNode) { "'${entry.path.joinToString(".")}' nests under a value" }
+            node = child
+        }
+        val leaf = entry.path.last()
+        require(leaf !in node.children) { "duplicate JS path '${entry.path.joinToString(".")}'" }
+        node.children[leaf] = entry.literal
+    }
+    return root
+}
+
+private fun renderTree(node: JsNode, depth: Int, json: Boolean): String = buildString {
+    appendLine("{")
+    val pad = "  ".repeat(depth + 1)
+    node.children.entries.forEachIndexed { index, (key, value) ->
+        val name = if (json) "\"$key\"" else key
+        val rendered = if (value is JsNode) renderTree(value, depth + 1, json) else value as String
+        val comma = if (!json || index < node.children.size - 1) "," else ""
+        appendLine("$pad$name: $rendered$comma")
+    }
+    append("  ".repeat(depth) + "}")
+}
+
+/** A nested TS object literal in insertion order; keys are emitted bare. */
+fun jsObjectLiteral(entries: List<JsEntry>): String = renderTree(jsTree(entries), 0, json = false)
+
+/** The same tree as JSON, hand-emitted so key order survives (`JSONObject` is HashMap-backed). */
+fun jsonObjectLiteral(entries: List<JsEntry>): String = renderTree(jsTree(entries), 0, json = true)
+
+val FONT_WEIGHTS = mapOf(
+    "Regular" to "400",
+    "Medium" to "500",
+    "SemiBold" to "600",
+    "Bold" to "700",
+)
+
+/**
+ * A bare `Figtree` leaves every machine without the font on its browser default.
+ * The stack mirrors what the native platforms fall back to.
+ */
+val FONT_STACK =
+    "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif"

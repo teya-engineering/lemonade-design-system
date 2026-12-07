@@ -31,8 +31,14 @@ done
 step "Text styles match SwiftUI"
 [ -f scripts/web-text-style-parity-check.main.kts ] && "$KOTLIN" scripts/web-text-style-parity-check.main.kts
 
+step "Component vocabularies match KMP and SwiftUI"
+"$KOTLIN" scripts/web-component-enum-parity-check.main.kts
+
 step "Package: install from the committed lockfile, typecheck, test, build"
 ( cd web && npm ci --silent && npm run typecheck && npm test && npm run build )
+
+step "The root declarations stay framework-free"
+(cd web && node build/check-framework-free-root.mjs)
 
 step "The build must not touch committed files"
 dirty=$(git status --porcelain -- web/assets web/styles web/src web/llms.txt web/tokens.json text-styles.json)
@@ -45,7 +51,7 @@ fi
 
 step "Every converter regenerates identical output"
 .claude/skills/generate-tokens/scripts/run-converters.sh --all >/dev/null
-for s in web-text-style-converter web-css-bundle; do
+for s in web-text-style-converter web-css-bundle web-svg-converter; do
   [ -f "scripts/$s.main.kts" ] && "$KOTLIN" "scripts/$s.main.kts" >/dev/null
 done
 drift=$(git status --porcelain -- kmp/ swiftui/ web/ text-styles.json)
@@ -54,8 +60,13 @@ drift=$(git status --porcelain -- kmp/ swiftui/ web/ text-styles.json)
 step "The packed tarball installs and imports"
 tgz=$(cd web && npm pack --silent --pack-destination "$TMPDIR")
 scratch=$(mktemp -d)
+pkg_dir="node_modules/@teya/lemonade-mobile-ds"
 ( cd "$scratch" && npm init -y >/dev/null && npm install "$TMPDIR/$tgz" --silent \
-  && node -e "require('$(node -p "require('$PWD/web/package.json').name" 2>/dev/null || echo @teya/lemonade-mobile-ds)')" )
+  && test -f "$pkg_dir/dist/react.d.ts" \
+  `# React is an optional peer, so everything but ./react has to work without it installed.` \
+  && node -e "require('@teya/lemonade-mobile-ds')" \
+  && npm install react react-dom --silent \
+  && node -e "const {Text}=require('@teya/lemonade-mobile-ds/react'); if(typeof Text!=='function') throw new Error('./react does not export Text')" )
 rm -rf "$scratch" "$TMPDIR/$tgz"
 
 printf '\nOK. Pipeline, package and drift all clean.\n'

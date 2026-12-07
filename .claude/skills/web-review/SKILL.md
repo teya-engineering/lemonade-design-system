@@ -52,9 +52,11 @@ because the job only compares what it regenerates.
 - `token_drift.yml` **asserts** over the paths it triggers on. A path added to `on.paths` but
   missing from the final `git status --porcelain` check means the job runs and always passes.
 - `web-css-bundle` runs after the converters whose output it concatenates.
-- Converters driven by something other than `tokens/*.tokens.json` — `web-text-style-converter`
-  reads `text-styles.json`, `web-svg-converter` reads `svg/` — are absent from `converters_for()`
-  by design, so they need their own drift step instead.
+- Converters driven by something other than `tokens/*.tokens.json` need their own drift step.
+  `web-svg-converter` reads `svg/` and is absent from `converters_for()`; `web-llms-txt-converter`
+  lists the same `svg/` names, so adding an icon has to regenerate both. `web-text-style-converter`
+  reads `text-styles.json` and resolves its values from `typography.tokens.json`, so it is in
+  `converters_for()` under typography and also has its own step.
 
 ### Determinism
 
@@ -75,6 +77,10 @@ The traps are in the export format, not in the arithmetic.
 - **`rem` for anything that scales with text** — spacing, size, radius, font size, line height.
   **`px` for optical constants** — border widths and shadow geometry.
 - **Font weights are strings** in the export (`SemiBold`), numbers in CSS.
+- **`tokens` and `tokenValues` split by purpose.** `tokens` holds what goes in a style, as
+  `tokens.css` writes it (rem/px strings, colour `var()` references). `tokenValues` holds plain
+  px numbers and per-theme `rgba()` colours. `web/tests/tokens.test.ts` holds both to
+  `tokens.css`.
 
 ### Naming
 
@@ -90,11 +96,46 @@ The traps are in the export format, not in the arithmetic.
   exported but unpackaged is simply absent from the tarball.
 - `main`, `module` and `types` sit alongside `exports`. TypeScript under
   `moduleResolution: "node"` ignores `exports` entirely.
-- No `dependencies` and no `peerDependencies`. The package is framework-agnostic on purpose.
+- No `dependencies`. React and `react-dom` appear only as **optional** `peerDependencies`, so the
+  tokens still install into a Vue app or a plain HTML page. `web/tests/package.test.ts` pins that
+  list to exactly those two, both optional.
+- Anything React-typed is reachable only through `./react`. The root export must stay
+  framework-free: both entries share a component's types module, so a React type in it lands in a
+  shared declaration chunk that `dist/index.d.ts` then imports, and a consumer without
+  `@types/react` fails to typecheck `import { tokens }`. Check the emitted `dist/index.d.ts` for
+  `react`, not just the source.
+- `tsup` externalises `react`, `react-dom` and `react/jsx-runtime`. It derives externals from the
+  dependency lists and `jsx-runtime` is in neither, so it needs naming explicitly; bundled React
+  breaks the host's hook dispatcher.
 - `sideEffects` lists `*.css`, or a bundler drops a bare stylesheet import and the page renders
   unstyled.
 - Verify with `npm ci`, never a regenerated lockfile: `npm install` resolves different transitive
   versions than the committed lockfile, which is what CI installs.
+
+### Components
+
+The CSS carries the component; React only composes class names. So the class names are public API
+for a stack that never loads the JavaScript, and the review question is whether they hold.
+
+- Every class the component can emit has a rule behind it. A name that appears in `buttonClasses`
+  and nowhere in the stylesheet renders unstyled, and no JS test notices — the builder and the
+  component agree with each other whatever the CSS says.
+- The rules reach the browser, not just the file. `web/tests/component-css.test.ts` holds the
+  Storybook preview to importing the generated barrel: a stylesheet that exists and is never loaded
+  passes every test that reads the CSS directly, and the component renders as nothing.
+- A component's stylesheet reaches `web-css-bundle`'s discovered glob, or the pasteable
+  `lemonade.css` ships without it while every check passes.
+- Hand-written component CSS lives under `web/src/components/`, beside the component. `web-css-bundle`
+  discovers it there and concatenates it into `web/styles/components.css`, which is what the package
+  exports and what `lemonade.css` carries — so `web/styles/` holds only generated files and the
+  hand-written barrel that imports them. A component stylesheet is therefore an input to a converter:
+  `token_drift.yml` triggers on it, and editing one without regenerating fails the drift job.
+- Interaction states come from the ladder the tokens already carry: `-interactive` for `:hover`,
+  `-pressed` for `:active`. Mobile has no hover and its components disagree about which rung means
+  pressed, so a divergence here is expected and belongs in §17.5, not in a fix.
+- A prop that cannot be mirrored from KMP and SwiftUI is enumerated in §17.5. The platforms' `type`
+  is `emphasis` on web, because `type` on a `<button>` belongs to the DOM; `enabled` mirrors the
+  platforms and `disabled` is not exposed.
 
 ### Assets
 
@@ -143,10 +184,11 @@ token's name or value with every platform's own tests green.
 A: `token_drift.yml` detects staleness by regenerating and diffing. Gitignored output has nothing
 to diff, which removes the guarantee that justifies the Kotlin decision above.
 
-**Q: Why are colours CSS-only, with no JS colour map?**
-A: A JS map cannot follow `data-lmnd-theme`, so it would be a second source of truth that goes
-stale the moment someone toggles dark mode. `tokens` carries scalars, which is what arithmetic
-needs.
+**Q: Why are the colours in `tokens` `var()` references rather than values?**
+A: A value cannot follow `data-lmnd-theme`, so a component styled with one breaks in dark mode.
+A reference resolves through `tokens.css` and switches theme with no JS. The resolved values live
+in `tokenValues.color.light` / `.dark`, for code that needs a real colour (charts, canvas). Using
+them to style a component is the dark-mode bug the references exist to prevent.
 
 **Q: Contrast is below WCAG AA on some light-theme text. Is that a bug?**
 A: No. Those levels are the design team's decision, recorded in §10 of the web design spec.
@@ -165,6 +207,4 @@ Contrast is validated in Figma, where the tokens are authored.
 - `scripts/web-check.sh` — the whole verification sequence; `--fast` skips the full converter run
   and the tarball install.
 - `.claude/skills/generate-tokens/SKILL.md` — how to regenerate after a Figma export.
-- `.claude/specs/2026-08-21-lemonade-web-support-design.md` — the design decisions, including the
-  generated-vs-built rule and the contrast decision.
 - `web/README.md` — the consumer-facing surface and the repository layout table.

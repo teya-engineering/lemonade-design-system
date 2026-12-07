@@ -1,5 +1,5 @@
-export { tokens } from './tokens.generated'
-export type { LemonadeTokens } from './tokens.generated'
+export { tokens, tokenValues } from './tokens.generated'
+export type { LemonadeTokens, LemonadeTokenValues } from './tokens.generated'
 export { textStyles } from './text-styles.generated'
 export type { LemonadeTextStyles } from './text-styles.generated'
 export {
@@ -8,3 +8,16 @@ export {
   brandLogoNames,
 } from './icons.generated'
 export type { IconName, FlagName, BrandLogoName } from './icons.generated'
+export type { LemonadeTextStyle } from './components/text/text.types'
+export { buttonClasses } from './components/button/button.classes'
+export type {
+  ButtonAppearance,
+  LemonadeButtonSize,
+  LemonadeButtonType,
+  LemonadeButtonVariant,
+} from './components/button/button.types'
+export { iconClasses } from './components/icon/icon.classes'
+export type { LemonadeAssetSize } from './asset-size'
+export type { IconAppearance } from './components/icon/icon.types'
+export { spinnerClasses } from './components/spinner/spinner.classes'
+export type { SpinnerAppearance } from './components/spinner/spinner.types'

@@ -1,27 +1,49 @@
 package com.teya.lemonade
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.teya.lemonade.core.HistoryItemVoice
+import com.teya.lemonade.core.HistoryTimelineVariant
+import com.teya.lemonade.core.LemonadeAssetSize
+import com.teya.lemonade.core.LemonadeIcons
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 private val HistoryItemIndicatorWidth: Dp = 20.dp
 private val HistoryItemDotSize: Dp = 10.dp
 private val HistoryItemDotTopOffset: Dp = 7.dp
-private val HistoryItemLineThickness: Dp = 1.dp
+private val HistoryItemDotLineGap: Dp = 6.dp
+private val HistoryStepsDotAreaHeight: Dp = 24.dp
+private val HistoryStepsIconTopOffset: Dp = 2.dp
+private val HistoryStepsRingSize: Dp = 16.dp
+private val HistoryStepsActiveDotSize: Dp = 8.dp
+private val HistoryStepsLineInset: Dp = 2.dp
+private val HistoryStepsDashPeriod: Dp = 10.dp
+private const val HISTORY_STEPS_DASH_FRACTION: Float = 0.4f
+private const val HISTORY_ACTIVE_LINE_CYCLE_MILLIS: Int = 3000
 
 /**
  * Describes a single row inside a [LemonadeUi.HistoryTimeline].
@@ -29,7 +51,9 @@ private val HistoryItemLineThickness: Dp = 1.dp
  * @param label primary row text
  * @param subheading optional secondary text rendered immediately below [label]
  * @param description optional tertiary paragraph text rendered below the subheading
- * @param voice semantic color of the indicator dot when this row is the current step
+ * @param voice semantic color of the indicator dot when this row is the current step. In a
+ *   [HistoryTimelineVariant.Steps] timeline, [HistoryItemVoice.Critical] marks a reached step
+ *   as failed; other voices are ignored
  * @param contentSlot optional slot for custom composable content (e.g. a button or tag)
  *   rendered below the description
  */
@@ -45,6 +69,10 @@ public data class HistoryTimelineItem(
  * A vertical list of history steps with a left-aligned indicator column. The current row uses
  * the item's [HistoryItemVoice] colour; past rows render muted. A connecting line joins every
  * row except the last.
+ *
+ * Set [variant] to [HistoryTimelineVariant.Steps] for a stepper: rows before the current one
+ * show a check, the current row shows an in-progress ring, and upcoming rows are muted with a
+ * dashed line. A reached row with [HistoryItemVoice.Critical] shows an error icon instead.
  *
  * For rows with custom content, set [HistoryTimelineItem.contentSlot].
  *
@@ -70,106 +98,218 @@ public data class HistoryTimelineItem(
  *     ),
  *     currentIndex = 0,
  * )
+ *
+ * LemonadeUi.HistoryTimeline(
+ *     items = listOf(
+ *         HistoryTimelineItem(label = "Invitation accepted"),
+ *         HistoryTimelineItem(label = "Logs into the app"),
+ *         HistoryTimelineItem(label = "Card activation"),
+ *     ),
+ *     currentIndex = 1,
+ *     variant = HistoryTimelineVariant.Steps,
+ * )
  * ```
  *
  * @param items ordered list of [HistoryTimelineItem]s to display
  * @param modifier [Modifier] applied to the root column
  * @param currentIndex index of the row to render as the current step. Pass `null` to render
- *   every row in its non-current (muted) state. Defaults to `0` (first row is current)
+ *   every row in its non-current (muted) state. Defaults to `0` (first row is current). In a
+ *   [HistoryTimelineVariant.Steps] timeline, an index past the last row shows every step completed
+ * @param variant how rows around the current step are styled
  */
 @Composable
 public fun LemonadeUi.HistoryTimeline(
     items: List<HistoryTimelineItem>,
     modifier: Modifier = Modifier,
     currentIndex: Int? = 0,
+    variant: HistoryTimelineVariant = HistoryTimelineVariant.Events,
 ) {
     Column(modifier = modifier) {
         items.forEachIndexed { index, item ->
+            val state = historyItemState(
+                index = index,
+                currentIndex = currentIndex,
+                voice = item.voice,
+                variant = variant,
+            )
             CoreHistoryTimelineItem(
                 item = item,
-                isCurrent = index == currentIndex,
+                state = state,
+                stepStatus = historyStepStatus(
+                    state = state,
+                    index = index,
+                    count = items.size,
+                ),
                 isLast = index == items.lastIndex,
             )
         }
     }
 }
 
+@Deprecated(
+    message = "Use the overload with a variant parameter.",
+    replaceWith = ReplaceWith(
+        expression = "HistoryTimeline(items, modifier, currentIndex, HistoryTimelineVariant.Events)",
+    ),
+    level = DeprecationLevel.HIDDEN,
+)
+@Composable
+public fun LemonadeUi.HistoryTimeline(
+    items: List<HistoryTimelineItem>,
+    modifier: Modifier = Modifier,
+    currentIndex: Int? = 0,
+) {
+    HistoryTimeline(
+        items = items,
+        modifier = modifier,
+        currentIndex = currentIndex,
+        variant = HistoryTimelineVariant.Events,
+    )
+}
+
+private enum class HistoryItemState {
+    Current,
+    Inactive,
+    Completed,
+    Error,
+    Active,
+    Next,
+}
+
+private fun historyItemState(
+    index: Int,
+    currentIndex: Int?,
+    voice: HistoryItemVoice,
+    variant: HistoryTimelineVariant,
+): HistoryItemState =
+    when (variant) {
+        HistoryTimelineVariant.Events -> if (index == currentIndex) {
+            HistoryItemState.Current
+        } else {
+            HistoryItemState.Inactive
+        }
+
+        HistoryTimelineVariant.Steps -> when {
+            currentIndex == null || index > currentIndex -> HistoryItemState.Next
+            voice == HistoryItemVoice.Critical -> HistoryItemState.Error
+            index == currentIndex -> HistoryItemState.Active
+            else -> HistoryItemState.Completed
+        }
+    }
+
+private fun historyStepStatus(
+    state: HistoryItemState,
+    index: Int,
+    count: Int,
+): String? {
+    val status = when (state) {
+        HistoryItemState.Completed -> "Completed"
+        HistoryItemState.Error -> "Failed"
+        HistoryItemState.Active -> "Current"
+        HistoryItemState.Next -> "Upcoming"
+        HistoryItemState.Current, HistoryItemState.Inactive -> return null
+    }
+    return "$status, step ${index + 1} of $count"
+}
+
 @Composable
 private fun CoreHistoryTimelineItem(
     item: HistoryTimelineItem,
-    isCurrent: Boolean,
+    state: HistoryItemState,
+    stepStatus: String?,
     isLast: Boolean,
 ) {
     val spaces = LocalSpaces.current
+    val borderWidths = LocalBorderWidths.current
     val typographies = LocalTypographies.current
-    val contentColors = LocalColors.current.content
-    val mutedColor = LocalColors.current.border.borderNeutralMedium
-    val dotColor: Color = if (isCurrent) {
+    val colors = LocalColors.current
+    val contentColors = colors.content
+    val activeLineSweep = if (state == HistoryItemState.Active && !isLast) {
+        rememberProgressSweep(
+            cycleMillis = HISTORY_ACTIVE_LINE_CYCLE_MILLIS,
+            label = "HistoryActiveLine",
+        )
+    } else {
+        null
+    }
+    val dotColor: Color = if (state == HistoryItemState.Current) {
         item.voice.currentDotColor
     } else {
-        mutedColor
+        colors.border.borderNeutralMedium
+    }
+    val labelColor: Color = if (state == HistoryItemState.Next) {
+        contentColors.contentTertiary
+    } else {
+        contentColors.contentPrimary
     }
 
     Row(
         modifier = Modifier.drawBehind {
-            val centerX = HistoryItemIndicatorWidth.toPx() / 2f
-            val dotRadius = HistoryItemDotSize.toPx() / 2f
-            val dotCenterY = HistoryItemDotTopOffset.toPx() + dotRadius
-            drawCircle(
-                color = dotColor,
-                radius = dotRadius,
-                center = Offset(
-                    x = centerX,
-                    y = dotCenterY,
-                ),
-            )
-            if (!isLast) {
-                drawLine(
-                    color = mutedColor,
-                    start = Offset(
-                        x = centerX,
-                        y = dotCenterY + dotRadius,
-                    ),
-                    end = Offset(
-                        x = centerX,
-                        y = size.height,
-                    ),
-                    strokeWidth = HistoryItemLineThickness.toPx(),
+            when (state) {
+                HistoryItemState.Current, HistoryItemState.Inactive -> drawEventsIndicator(
+                    dotColor = dotColor,
+                    lineColor = colors.border.borderNeutralMedium,
+                    lineWidth = borderWidths.base.border40.toPx(),
+                    isLast = isLast,
+                )
+
+                HistoryItemState.Completed, HistoryItemState.Error, HistoryItemState.Active,
+                HistoryItemState.Next,
+                -> drawStepsIndicator(
+                    state = state,
+                    isLast = isLast,
+                    colors = colors,
+                    borderWidths = borderWidths,
+                    activeLineSweep = activeLineSweep,
                 )
             }
         },
         horizontalArrangement = Arrangement.spacedBy(space = spaces.spacing300),
     ) {
-        Spacer(modifier = Modifier.width(width = HistoryItemIndicatorWidth))
+        Box(
+            modifier = Modifier.width(width = HistoryItemIndicatorWidth),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            HistoryStepIcon(state = state)
+        }
 
         Column(
-            modifier = Modifier.padding(bottom = if (isLast) 0.dp else spaces.spacing400),
+            modifier = Modifier.padding(bottom = if (isLast) 0.dp else spaces.spacing600),
             verticalArrangement = Arrangement.spacedBy(space = spaces.spacing200),
         ) {
-            Column {
-                LemonadeUi.Text(
-                    text = item.label,
-                    textStyle = typographies.bodyMediumMedium,
-                    color = contentColors.contentPrimary,
-                )
-
-                val subheading = item.subheading
-                if (subheading != null) {
+            Column(
+                modifier = Modifier.semantics(mergeDescendants = true) {
+                    if (stepStatus != null) {
+                        stateDescription = stepStatus
+                    }
+                },
+                verticalArrangement = Arrangement.spacedBy(space = spaces.spacing200),
+            ) {
+                Column {
                     LemonadeUi.Text(
-                        text = subheading,
+                        text = item.label,
+                        textStyle = typographies.bodyMediumMedium,
+                        color = labelColor,
+                    )
+
+                    val subheading = item.subheading
+                    if (subheading != null) {
+                        LemonadeUi.Text(
+                            text = subheading,
+                            textStyle = typographies.bodySmallRegular,
+                            color = contentColors.contentSecondary,
+                        )
+                    }
+                }
+
+                val description = item.description
+                if (description != null) {
+                    LemonadeUi.Text(
+                        text = description,
                         textStyle = typographies.bodySmallRegular,
                         color = contentColors.contentSecondary,
                     )
                 }
-            }
-
-            val description = item.description
-            if (description != null) {
-                LemonadeUi.Text(
-                    text = description,
-                    textStyle = typographies.bodySmallRegular,
-                    color = contentColors.contentSecondary,
-                )
             }
 
             val contentSlot = item.contentSlot
@@ -177,6 +317,198 @@ private fun CoreHistoryTimelineItem(
                 contentSlot()
             }
         }
+    }
+}
+
+@Composable
+private fun HistoryStepIcon(state: HistoryItemState) {
+    val colors = LocalColors.current
+    val stepIcon = when (state) {
+        HistoryItemState.Completed -> LemonadeIcons.CircleCheckSolid to colors.background.bgPositive
+        HistoryItemState.Error -> LemonadeIcons.CircleXSolid to colors.background.bgCritical
+        else -> null
+    }
+    if (stepIcon != null) {
+        LemonadeUi.Icon(
+            icon = stepIcon.first,
+            contentDescription = null,
+            size = LemonadeAssetSize.Medium,
+            tint = stepIcon.second,
+            modifier = Modifier.padding(top = HistoryStepsIconTopOffset),
+        )
+    }
+}
+
+private fun DrawScope.indicatorCenterX(): Float {
+    val indicatorCenterX = HistoryItemIndicatorWidth.toPx() / 2f
+    return when (layoutDirection) {
+        LayoutDirection.Ltr -> indicatorCenterX
+        LayoutDirection.Rtl -> size.width - indicatorCenterX
+    }
+}
+
+private fun DrawScope.drawEventsIndicator(
+    dotColor: Color,
+    lineColor: Color,
+    lineWidth: Float,
+    isLast: Boolean,
+) {
+    val centerX = indicatorCenterX()
+    val dotRadius = HistoryItemDotSize.toPx() / 2f
+    val dotCenterY = HistoryItemDotTopOffset.toPx() + dotRadius
+    drawCircle(
+        color = dotColor,
+        radius = dotRadius,
+        center = Offset(
+            x = centerX,
+            y = dotCenterY,
+        ),
+    )
+    if (!isLast) {
+        drawLine(
+            color = lineColor,
+            start = Offset(
+                x = centerX,
+                y = dotCenterY + dotRadius + HistoryItemDotLineGap.toPx(),
+            ),
+            end = Offset(
+                x = centerX,
+                y = size.height,
+            ),
+            strokeWidth = lineWidth,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+private fun DrawScope.drawStepsIndicator(
+    state: HistoryItemState,
+    isLast: Boolean,
+    colors: LemonadeSemanticColors,
+    borderWidths: LemonadeBorderWidth,
+    activeLineSweep: ProgressSweepState?,
+) {
+    val centerX = indicatorCenterX()
+    val ringCenter = Offset(
+        x = centerX,
+        y = HistoryStepsDotAreaHeight.toPx() / 2f,
+    )
+    if (state == HistoryItemState.Active || state == HistoryItemState.Next) {
+        val ringRadius = HistoryStepsRingSize.toPx() / 2f
+        val ringWidth = borderWidths.base.border40.toPx()
+        drawCircle(
+            color = colors.background.bgDefault,
+            radius = ringRadius,
+            center = ringCenter,
+        )
+        drawCircle(
+            color = colors.border.borderNeutralHigh,
+            radius = ringRadius - ringWidth / 2f,
+            center = ringCenter,
+            style = Stroke(width = ringWidth),
+        )
+    }
+    if (state == HistoryItemState.Active) {
+        drawCircle(
+            color = colors.background.bgNeutral,
+            radius = HistoryStepsActiveDotSize.toPx() / 2f,
+            center = ringCenter,
+        )
+    }
+    if (!isLast) {
+        drawStepsLine(
+            state = state,
+            x = centerX,
+            colors = colors,
+            lineWidth = borderWidths.base.border50.toPx(),
+            activeLineSweep = activeLineSweep,
+        )
+    }
+}
+
+private fun DrawScope.drawStepsLine(
+    state: HistoryItemState,
+    x: Float,
+    colors: LemonadeSemanticColors,
+    lineWidth: Float,
+    activeLineSweep: ProgressSweepState?,
+) {
+    val lineTop = HistoryStepsDotAreaHeight.toPx() + HistoryStepsLineInset.toPx()
+    val lineBottom = size.height - HistoryStepsLineInset.toPx()
+    if (lineBottom <= lineTop) return
+    if (state == HistoryItemState.Next) {
+        drawDashedStepsLine(
+            color = colors.border.borderNeutralHigh,
+            x = x,
+            top = lineTop,
+            bottom = lineBottom,
+            strokeWidth = lineWidth,
+        )
+    } else {
+        drawLine(
+            color = colors.border.borderNeutralMedium,
+            start = Offset(x = x, y = lineTop),
+            end = Offset(x = x, y = lineBottom),
+            strokeWidth = lineWidth,
+            cap = StrokeCap.Round,
+        )
+        if (activeLineSweep != null) {
+            drawActiveStepsLine(
+                color = colors.border.borderPositive,
+                start = Offset(x = x, y = lineTop),
+                bottom = lineBottom,
+                strokeWidth = lineWidth,
+                sweep = activeLineSweep,
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawActiveStepsLine(
+    color: Color,
+    start: Offset,
+    bottom: Float,
+    strokeWidth: Float,
+    sweep: ProgressSweepState,
+) {
+    val top = start.y
+    val end = top + (bottom - top) * sweep.fill
+    val alpha = sweep.alpha
+    if (end <= top || alpha <= 0f) return
+    drawLine(
+        brush = Brush.verticalGradient(
+            colors = listOf(color, color.copy(alpha = 0f)),
+            startY = top,
+            endY = end,
+        ),
+        start = start,
+        end = Offset(x = start.x, y = end),
+        strokeWidth = strokeWidth,
+        cap = StrokeCap.Round,
+        alpha = alpha,
+    )
+}
+
+private fun DrawScope.drawDashedStepsLine(
+    color: Color,
+    x: Float,
+    top: Float,
+    bottom: Float,
+    strokeWidth: Float,
+) {
+    val length = bottom - top
+    val periods = max(1, (length / HistoryStepsDashPeriod.toPx()).roundToInt())
+    val period = length / periods
+    val halfDash = period * HISTORY_STEPS_DASH_FRACTION / 2f
+    for (index in 0..periods) {
+        val center = top + index * period
+        drawLine(
+            color = color,
+            start = Offset(x = x, y = max(top, center - halfDash)),
+            end = Offset(x = x, y = min(bottom, center + halfDash)),
+            strokeWidth = strokeWidth,
+            cap = StrokeCap.Round,
+        )
     }
 }
 
@@ -248,7 +580,8 @@ private fun HistoryItemPreview(
                 null
             },
         ),
-        isCurrent = previewData.isCurrent,
+        state = if (previewData.isCurrent) HistoryItemState.Current else HistoryItemState.Inactive,
+        stepStatus = null,
         isLast = false,
     )
 }
@@ -273,5 +606,27 @@ private fun HistoryTimelinePreview() {
             ),
         ),
         currentIndex = 0,
+    )
+}
+
+@LemonadePreview
+@Composable
+private fun HistoryTimelineStepsPreview() {
+    LemonadeUi.HistoryTimeline(
+        items = listOf(
+            HistoryTimelineItem(
+                label = "Invitation accepted",
+                voice = HistoryItemVoice.Positive,
+            ),
+            HistoryTimelineItem(
+                label = "Logs into the Teya App",
+                subheading = "Sofia needs to download the Teya app and log in.",
+            ),
+            HistoryTimelineItem(
+                label = "Card activation",
+            ),
+        ),
+        currentIndex = 1,
+        variant = HistoryTimelineVariant.Steps,
     )
 }

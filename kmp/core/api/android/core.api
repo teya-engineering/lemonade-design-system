@@ -40,6 +40,14 @@ public final class com/teya/lemonade/core/HistoryItemVoice : java/lang/Enum {
 	public static fun values ()[Lcom/teya/lemonade/core/HistoryItemVoice;
 }
 
+public final class com/teya/lemonade/core/HistoryTimelineVariant : java/lang/Enum {
+	public static final field Events Lcom/teya/lemonade/core/HistoryTimelineVariant;
+	public static final field Steps Lcom/teya/lemonade/core/HistoryTimelineVariant;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/teya/lemonade/core/HistoryTimelineVariant;
+	public static fun values ()[Lcom/teya/lemonade/core/HistoryTimelineVariant;
+}
+
 public abstract interface class com/teya/lemonade/core/LemonadeAsset {
 }
 
@@ -557,6 +565,7 @@ public final class com/teya/lemonade/core/LemonadeIcons : java/lang/Enum, com/te
 	public static final field Board Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field BrandAndroid Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field BrandApple Lcom/teya/lemonade/core/LemonadeIcons;
+	public static final field BrandTeyaAi Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field BrandTeyaPos Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field BrandTeyaSquare Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field BrandTeyaSymbol Lcom/teya/lemonade/core/LemonadeIcons;
@@ -589,6 +598,7 @@ public final class com/teya/lemonade/core/LemonadeIcons : java/lang/Enum, com/te
 	public static final field Card Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field CardCog Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field CardMachine Lcom/teya/lemonade/core/LemonadeIcons;
+	public static final field CardMachinePlus Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field CardPlus Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field CardRemove Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field CardRestricted Lcom/teya/lemonade/core/LemonadeIcons;
@@ -629,6 +639,7 @@ public final class com/teya/lemonade/core/LemonadeIcons : java/lang/Enum, com/te
 	public static final field ClockArrowUp Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field ClockArrowUpRight Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field ClockCross Lcom/teya/lemonade/core/LemonadeIcons;
+	public static final field ClockRotateCcw Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field ClockTimer Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field CloudOffline Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field Coins Lcom/teya/lemonade/core/LemonadeIcons;
@@ -750,6 +761,7 @@ public final class com/teya/lemonade/core/LemonadeIcons : java/lang/Enum, com/te
 	public static final field ReceiptTax Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field RescueRing Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field RotateMoney Lcom/teya/lemonade/core/LemonadeIcons;
+	public static final field ScanBarcode Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field ScanFace Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field ScriptSparkle Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field Search Lcom/teya/lemonade/core/LemonadeIcons;
@@ -1123,13 +1135,16 @@ public final class com/teya/lemonade/core/SymbolContainerVoice : java/lang/Enum 
 
 public final class com/teya/lemonade/core/TabButtonProperties {
 	public static final field Companion Lcom/teya/lemonade/core/TabButtonProperties$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lcom/teya/lemonade/core/LemonadeIcons;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/lang/String;Lcom/teya/lemonade/core/LemonadeIcons;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getContentDescription ()Ljava/lang/String;
 	public final fun getIcon ()Lcom/teya/lemonade/core/LemonadeIcons;
 	public final fun getLabel ()Ljava/lang/String;
 }
 
 public final class com/teya/lemonade/core/TabButtonProperties$Companion {
 	public final fun icon (Lcom/teya/lemonade/core/LemonadeIcons;)Lcom/teya/lemonade/core/TabButtonProperties;
+	public final fun icon (Lcom/teya/lemonade/core/LemonadeIcons;Ljava/lang/String;)Lcom/teya/lemonade/core/TabButtonProperties;
 	public final fun label (Ljava/lang/String;)Lcom/teya/lemonade/core/TabButtonProperties;
 	public final fun labelAndIcon (Ljava/lang/String;Lcom/teya/lemonade/core/LemonadeIcons;)Lcom/teya/lemonade/core/TabButtonProperties;
 }

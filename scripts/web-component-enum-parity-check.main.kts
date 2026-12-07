@@ -1,0 +1,156 @@
+#!/usr/bin/env kotlin
+
+// Compares the component vocabularies web declares as TypeScript string unions against
+// the Kotlin and Swift enums they mirror, so an entry added on one platform and not the
+// others is caught instead of drifting. Flutter's Button drifted to an entirely different
+// variant enum precisely because nothing compared them.
+//
+// Casing differs by language convention — Kotlin `XSmall`, Swift `xSmall`, web `'xSmall'`
+// — so entries are compared lowercased. Order is compared too: these vocabularies are
+// read as ordered scales in every gallery and doc.
+
+import java.io.File
+
+/** `Primary,` / `case primary` / `'primary' | …` all reduce to the same key. */
+fun key(entry: String): String = entry.trim().lowercase()
+
+fun readSource(path: String): String {
+    val file = File(path)
+    require(file.isFile) { "$path is missing" }
+    return file.readText()
+}
+
+/** Entries of a Kotlin `public enum class <name> { … }`, ignoring KDoc and comments. */
+fun kotlinEnum(source: String, name: String): List<String> {
+    val body = Regex("""public enum class $name\s*\{(.*?)\n\}""", RegexOption.DOT_MATCHES_ALL)
+        .find(source)?.groupValues?.get(1)
+        ?: error("enum class $name not found")
+    return Regex("""^\s{4}([A-Z]\w*)\s*,""", RegexOption.MULTILINE).findAll(body).map { it.groupValues[1] }.toList()
+}
+
+/** Entries of a Swift `public enum <name> { … }`. */
+fun swiftEnum(source: String, name: String): List<String> {
+    val body = Regex("""public enum $name\s*\{(.*?)\n\}""", RegexOption.DOT_MATCHES_ALL)
+        .find(source)?.groupValues?.get(1)
+        ?: error("enum $name not found")
+    return Regex("""^\s*case (\w+)""", RegexOption.MULTILINE).findAll(body).map { it.groupValues[1] }.toList()
+}
+
+/** Members of a TypeScript `export type <name> = 'a' | 'b'`, across line breaks. */
+fun typeScriptUnion(source: String, name: String): List<String> {
+    val declaration = Regex("""export type $name =([^\n]*(?:\n\s{2}\|[^\n]*)*)""")
+        .find(source)?.groupValues?.get(1)
+        ?: error("type $name not found")
+    return Regex("""'([^']+)'""").findAll(declaration).map { it.groupValues[1] }.toList()
+}
+
+/**
+ * One vocabulary, and where each platform declares it. The names differ: KMP has a single
+ * LemonadeAssetSize shared by Icon, CountryFlag and Spinner, while SwiftUI names it per
+ * component. Only the entries have to agree.
+ */
+data class Vocabulary(
+    val name: String,
+    val kotlinName: String,
+    val kotlinPath: String,
+    val swiftName: String,
+    val swiftPath: String,
+    val webName: String,
+    val webPath: String,
+)
+
+fun main() {
+    val vocabularies = listOf(
+        Vocabulary(
+            name = "LemonadeAssetSize",
+            kotlinName = "LemonadeAssetSize",
+            kotlinPath = "kmp/core/src/commonMain/kotlin/com/teya/lemonade/core/LemonadeAssetSize.kt",
+            swiftName = "LemonadeUiIconSize",
+            swiftPath = "swiftui/Sources/Lemonade/Components/LemonadeIcon.swift",
+            webName = "LemonadeAssetSize",
+            webPath = "web/src/asset-size.ts",
+        ),
+        // Swift keeps Variant and Type on the icon button, which the button shares.
+        Vocabulary(
+            name = "LemonadeButtonVariant",
+            kotlinName = "LemonadeButtonVariant",
+            kotlinPath = "kmp/core/src/commonMain/kotlin/com/teya/lemonade/core/Button.kt",
+            swiftName = "LemonadeButtonVariant",
+            swiftPath = "swiftui/Sources/Lemonade/Components/LemonadeIconButton.swift",
+            webName = "LemonadeButtonVariant",
+            webPath = "web/src/components/button/button.types.ts",
+        ),
+        // The platforms' fill treatment. Web carries it on `emphasis`, because `type` on a
+        // <button> is the DOM's own attribute — the entries still have to agree.
+        Vocabulary(
+            name = "LemonadeButtonType",
+            kotlinName = "LemonadeButtonType",
+            kotlinPath = "kmp/core/src/commonMain/kotlin/com/teya/lemonade/core/Button.kt",
+            swiftName = "LemonadeButtonType",
+            swiftPath = "swiftui/Sources/Lemonade/Components/LemonadeIconButton.swift",
+            webName = "LemonadeButtonType",
+            webPath = "web/src/components/button/button.types.ts",
+        ),
+        Vocabulary(
+            name = "LemonadeButtonSize",
+            kotlinName = "LemonadeButtonSize",
+            kotlinPath = "kmp/core/src/commonMain/kotlin/com/teya/lemonade/core/Button.kt",
+            swiftName = "LemonadeButtonSize",
+            swiftPath = "swiftui/Sources/Lemonade/Components/LemonadeButton.swift",
+            webName = "LemonadeButtonSize",
+            webPath = "web/src/components/button/button.types.ts",
+        ),
+        // Spinner takes the same eight sizes. SwiftUI declares its own copy, so it can
+        // drift from the icon's on that platform alone, which this catches.
+        Vocabulary(
+            name = "LemonadeSpinnerSize",
+            kotlinName = "LemonadeAssetSize",
+            kotlinPath = "kmp/core/src/commonMain/kotlin/com/teya/lemonade/core/LemonadeAssetSize.kt",
+            swiftName = "LemonadeSpinnerSize",
+            swiftPath = "swiftui/Sources/Lemonade/Components/LemonadeSpinner.swift",
+            webName = "LemonadeAssetSize",
+            webPath = "web/src/asset-size.ts",
+        ),
+    )
+
+    val failures = mutableListOf<String>()
+    vocabularies.forEach { vocabulary ->
+        val name = vocabulary.name
+        val kotlin = kotlinEnum(readSource(vocabulary.kotlinPath), vocabulary.kotlinName)
+        val swift = swiftEnum(readSource(vocabulary.swiftPath), vocabulary.swiftName)
+        val web = typeScriptUnion(readSource(vocabulary.webPath), vocabulary.webName)
+
+        val platforms = mapOf("kmp" to kotlin, "swiftui" to swift, "web" to web)
+        // Three empty lists agree with each other. An extractor that stops matching has to
+        // say so rather than report a vocabulary that matched on nothing.
+        platforms.forEach { (platform, entries) ->
+            require(entries.isNotEmpty()) { "$name has no entries on $platform — the extractor stopped matching" }
+        }
+        val keys = platforms.mapValues { (_, entries) -> entries.map(::key) }
+        if (keys.values.distinct().size == 1) {
+            println("✓ $name — ${web.size} entries agree across kmp, swiftui and web")
+            return@forEach
+        }
+        failures += buildString {
+            appendLine("✗ $name disagrees:")
+            platforms.forEach { (platform, entries) -> appendLine("    ${platform.padEnd(8)} ${entries.joinToString(", ")}") }
+            val union = keys.values.flatten().distinct()
+            union.forEach { entry ->
+                val absent = keys.filterValues { entry !in it }.keys
+                if (absent.isNotEmpty()) appendLine("    '$entry' is missing from ${absent.joinToString(", ")}")
+            }
+        }
+    }
+
+    if (failures.isEmpty()) {
+        println("✓ component vocabularies match across all three platforms")
+        return
+    }
+    System.err.println(failures.joinToString("\n"))
+    System.err.println(
+        "A vocabulary must match on every platform. Add the entry everywhere, or raise the divergence in review.",
+    )
+    kotlin.system.exitProcess(1)
+}
+
+main()

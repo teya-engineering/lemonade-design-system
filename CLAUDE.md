@@ -1,5 +1,11 @@
 # Lemonade Design System
 
+## Public repository
+
+Lemonade is public. It describes the design system, not a product built on it: no product screens,
+no product rule IDs (`APP-`), and no product component names, file paths or app text. Write examples
+in product-neutral terms. A product's own layer lives in that product's repository.
+
 ## Binary compatibility (KMP) — read before changing public API
 
 The published modules — `core`, `tokens`, `ui`, `expressive`, `calendar` — ship to
@@ -49,6 +55,15 @@ description. Generated files (the `DO NOT MODIFY THIS FILE MANUALLY` banner) are
 exempt — fix the generator, not the file. Full rules and cleanup procedure:
 `.claude/skills/comment-review/`.
 
+## lemonade-specialist plugin
+
+`plugins/lemonade-specialist/skills/native-ui/guidelines/` and `mapping.md` are generated copies of
+`guidelines/` and `web/html-kit/mapping.md`. After changing either, run
+`scripts/sync-lemonade-specialist.sh` and commit the result. A change to `kit.css` that adds or removes
+an `lmnd-kit-` block, modifier or `__part` needs its entry in `web/html-kit/mapping.md`;
+`web/tests/html-kit.test.ts` fails without it. Don't bump the plugin's `version` in a feature PR; the
+`publish-version` skill bumps and tags it at release time.
+
 ## Web
 
 Everything under `web/styles/`, `web/src/*.generated.ts`, `web/assets/`, `web/llms.txt` and
@@ -60,11 +75,28 @@ Those scripts need **Kotlin 2.3.20** (newer crashes `.main.kts`), and `const val
 at a script's top level — use `val`. A new converter is not done until it runs in both
 `run-converters.sh` and `token_drift.yml`; wired into neither, its output goes stale with CI green.
 
-`@teya/lemonade-mobile-ds` declares no `dependencies` and no `peerDependencies`, and it is verified
-with `npm ci` against the committed lockfile, never a regenerated one.
+`@teya/lemonade-mobile-ds` declares no `dependencies`, and React and `react-dom` only as
+**optional** peers — the tokens have to install into a Vue app or a plain HTML page. Anything React
+must be reachable only through the `./react` subpath, and `tsup` must externalise it, or a consumer
+gets a second copy of React and a broken hook dispatcher. Verify with `npm ci` against the committed
+lockfile, never a regenerated one.
+
+Component class names (`lmnd-button--primary`) are public API: a consumer that never loads the
+JavaScript writes them by hand. A class the component emits needs a rule behind it, which
+each component's tests assert against its stylesheet.
 
 Run `scripts/web-check.sh` before opening a web PR, and review the diff with the **web-review**
 skill (`.claude/skills/web-review/SKILL.md`).
+
+## Assets
+
+Icons, country flags and brand logos start as SVG in `svg/` and everything else is generated:
+the `Lemonade{Icons,CountryFlags,BrandLogos}` enums on both platforms, the `gen_*.xml` drawables,
+the SwiftUI imagesets, the web assets, `web/llms.txt` and the Code Connect templates. Never
+hand-edit those. To add or change an asset, run the `export-icons` skill (`/export-icons`) for
+icons and follow `svg/README.md` for flags and brand logos. Every new asset must also be connected
+to Figma Code Connect: its node id goes in the matching `figma/*.manifest.json` in the PR, and the
+mappings are published with the `publish-figma-connect` skill after the PR merges.
 
 ## Opening a pull request
 

@@ -63,6 +63,17 @@ final enum class com.teya.lemonade.core/HistoryItemVoice : kotlin/Enum<com.teya.
     final fun values(): kotlin/Array<com.teya.lemonade.core/HistoryItemVoice> // com.teya.lemonade.core/HistoryItemVoice.values|values#static(){}[0]
 }
 
+final enum class com.teya.lemonade.core/HistoryTimelineVariant : kotlin/Enum<com.teya.lemonade.core/HistoryTimelineVariant> { // com.teya.lemonade.core/HistoryTimelineVariant|null[0]
+    enum entry Events // com.teya.lemonade.core/HistoryTimelineVariant.Events|null[0]
+    enum entry Steps // com.teya.lemonade.core/HistoryTimelineVariant.Steps|null[0]
+
+    final val entries // com.teya.lemonade.core/HistoryTimelineVariant.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.teya.lemonade.core/HistoryTimelineVariant> // com.teya.lemonade.core/HistoryTimelineVariant.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.teya.lemonade.core/HistoryTimelineVariant // com.teya.lemonade.core/HistoryTimelineVariant.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.teya.lemonade.core/HistoryTimelineVariant> // com.teya.lemonade.core/HistoryTimelineVariant.values|values#static(){}[0]
+}
+
 final enum class com.teya.lemonade.core/LemonadeAssetSize : kotlin/Enum<com.teya.lemonade.core/LemonadeAssetSize> { // com.teya.lemonade.core/LemonadeAssetSize|null[0]
     enum entry Large // com.teya.lemonade.core/LemonadeAssetSize.Large|null[0]
     enum entry Medium // com.teya.lemonade.core/LemonadeAssetSize.Medium|null[0]
@@ -632,6 +643,7 @@ final enum class com.teya.lemonade.core/LemonadeIcons : com.teya.lemonade.core/L
     enum entry Board // com.teya.lemonade.core/LemonadeIcons.Board|null[0]
     enum entry BrandAndroid // com.teya.lemonade.core/LemonadeIcons.BrandAndroid|null[0]
     enum entry BrandApple // com.teya.lemonade.core/LemonadeIcons.BrandApple|null[0]
+    enum entry BrandTeyaAi // com.teya.lemonade.core/LemonadeIcons.BrandTeyaAi|null[0]
     enum entry BrandTeyaPos // com.teya.lemonade.core/LemonadeIcons.BrandTeyaPos|null[0]
     enum entry BrandTeyaSquare // com.teya.lemonade.core/LemonadeIcons.BrandTeyaSquare|null[0]
     enum entry BrandTeyaSymbol // com.teya.lemonade.core/LemonadeIcons.BrandTeyaSymbol|null[0]
@@ -664,6 +676,7 @@ final enum class com.teya.lemonade.core/LemonadeIcons : com.teya.lemonade.core/L
     enum entry Card // com.teya.lemonade.core/LemonadeIcons.Card|null[0]
     enum entry CardCog // com.teya.lemonade.core/LemonadeIcons.CardCog|null[0]
     enum entry CardMachine // com.teya.lemonade.core/LemonadeIcons.CardMachine|null[0]
+    enum entry CardMachinePlus // com.teya.lemonade.core/LemonadeIcons.CardMachinePlus|null[0]
     enum entry CardPlus // com.teya.lemonade.core/LemonadeIcons.CardPlus|null[0]
     enum entry CardRemove // com.teya.lemonade.core/LemonadeIcons.CardRemove|null[0]
     enum entry CardRestricted // com.teya.lemonade.core/LemonadeIcons.CardRestricted|null[0]
@@ -704,6 +717,7 @@ final enum class com.teya.lemonade.core/LemonadeIcons : com.teya.lemonade.core/L
     enum entry ClockArrowUp // com.teya.lemonade.core/LemonadeIcons.ClockArrowUp|null[0]
     enum entry ClockArrowUpRight // com.teya.lemonade.core/LemonadeIcons.ClockArrowUpRight|null[0]
     enum entry ClockCross // com.teya.lemonade.core/LemonadeIcons.ClockCross|null[0]
+    enum entry ClockRotateCcw // com.teya.lemonade.core/LemonadeIcons.ClockRotateCcw|null[0]
     enum entry ClockTimer // com.teya.lemonade.core/LemonadeIcons.ClockTimer|null[0]
     enum entry CloudOffline // com.teya.lemonade.core/LemonadeIcons.CloudOffline|null[0]
     enum entry Coins // com.teya.lemonade.core/LemonadeIcons.Coins|null[0]
@@ -825,6 +839,7 @@ final enum class com.teya.lemonade.core/LemonadeIcons : com.teya.lemonade.core/L
     enum entry ReceiptTax // com.teya.lemonade.core/LemonadeIcons.ReceiptTax|null[0]
     enum entry RescueRing // com.teya.lemonade.core/LemonadeIcons.RescueRing|null[0]
     enum entry RotateMoney // com.teya.lemonade.core/LemonadeIcons.RotateMoney|null[0]
+    enum entry ScanBarcode // com.teya.lemonade.core/LemonadeIcons.ScanBarcode|null[0]
     enum entry ScanFace // com.teya.lemonade.core/LemonadeIcons.ScanFace|null[0]
     enum entry ScriptSparkle // com.teya.lemonade.core/LemonadeIcons.ScriptSparkle|null[0]
     enum entry Search // com.teya.lemonade.core/LemonadeIcons.Search|null[0]
@@ -1332,6 +1347,8 @@ final class com.teya.lemonade.core/LemonadeTextStyle { // com.teya.lemonade.core
 }
 
 final class com.teya.lemonade.core/TabButtonProperties { // com.teya.lemonade.core/TabButtonProperties|null[0]
+    final val contentDescription // com.teya.lemonade.core/TabButtonProperties.contentDescription|{}contentDescription[0]
+        final fun <get-contentDescription>(): kotlin/String? // com.teya.lemonade.core/TabButtonProperties.contentDescription.<get-contentDescription>|<get-contentDescription>(){}[0]
     final val icon // com.teya.lemonade.core/TabButtonProperties.icon|{}icon[0]
         final fun <get-icon>(): com.teya.lemonade.core/LemonadeIcons? // com.teya.lemonade.core/TabButtonProperties.icon.<get-icon>|<get-icon>(){}[0]
     final val label // com.teya.lemonade.core/TabButtonProperties.label|{}label[0]
@@ -1339,6 +1356,7 @@ final class com.teya.lemonade.core/TabButtonProperties { // com.teya.lemonade.co
 
     final object Companion { // com.teya.lemonade.core/TabButtonProperties.Companion|null[0]
         final fun icon(com.teya.lemonade.core/LemonadeIcons): com.teya.lemonade.core/TabButtonProperties // com.teya.lemonade.core/TabButtonProperties.Companion.icon|icon(com.teya.lemonade.core.LemonadeIcons){}[0]
+        final fun icon(com.teya.lemonade.core/LemonadeIcons, kotlin/String?): com.teya.lemonade.core/TabButtonProperties // com.teya.lemonade.core/TabButtonProperties.Companion.icon|icon(com.teya.lemonade.core.LemonadeIcons;kotlin.String?){}[0]
         final fun label(kotlin/String): com.teya.lemonade.core/TabButtonProperties // com.teya.lemonade.core/TabButtonProperties.Companion.label|label(kotlin.String){}[0]
         final fun labelAndIcon(kotlin/String, com.teya.lemonade.core/LemonadeIcons): com.teya.lemonade.core/TabButtonProperties // com.teya.lemonade.core/TabButtonProperties.Companion.labelAndIcon|labelAndIcon(kotlin.String;com.teya.lemonade.core.LemonadeIcons){}[0]
     }

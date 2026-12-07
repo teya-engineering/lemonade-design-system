@@ -30,13 +30,14 @@ import '@teya/lemonade-mobile-ds/typography.css'
   and dark).
 - **`typography.css`** — the `.lmnd-text-*` classes shown in the
   [Typography](/docs/foundations-typography--docs) gallery.
-- **`icon.css`** — only needed if you render icons with the `.lmnd-icon` mask class
-  shown in the [Icons](/docs/foundations-icons--docs) gallery. Skip it if you inline
-  SVGs yourself.
+- **`components.css`** — every component's classes: the `.lmnd-icon` mask, the spinner,
+  the button. The React components import no CSS themselves, so this is not optional
+  once you render one. The names are in the
+  [Icons](/docs/foundations-icons--docs) gallery.
 - **`fonts.css`** — the self-hosted Figtree `@font-face` declarations, if you want
   Lemonade to serve the typeface instead of loading it from Google Fonts yourself.
-- **`styles.css`** — a convenience bundle that `@import`s `tokens.css` and
-  `typography.css`. `fonts.css` is deliberately not included: it is build output, so
+- **`styles.css`** — a convenience bundle that `@import`s `tokens.css`,
+  `typography.css` and `components.css`. `fonts.css` is deliberately not included: it is build output, so
   the barrel would reference a file that does not exist in a source checkout. Import
   it alongside if you want the bundled typeface.
 - **`lemonade.css`** — the same bundle, pre-flattened (no `@import`s), for pasting
@@ -66,18 +67,24 @@ CSS with no JavaScript re-render required in your own app.
 
 ## Using tokens
 
-Every token is also available as a plain TypeScript value, for places CSS can't
-reach — inline styles computed in JS, canvas drawing, native `<Text>` props, etc.
+For components styled in TypeScript, the root export carries the tokens as values.
 
 ```ts
-import { tokens, iconNames, textStyles } from '@teya/lemonade-mobile-ds'
+import { tokens, tokenValues, textStyles } from '@teya/lemonade-mobile-ds'
 
-tokens.spacing.spacing400 // 16 (a raw pixel number, not a rem string)
+tokens.color.content.primary   // 'var(--lmnd-color-content-primary)' — follows the theme
+tokens.spacing[400]            // '1rem'
+tokens.shadow.md               // the composed box-shadow
+const title = { ...textStyles.bodyMediumSemiBold.style } // fontFamily, fontSize, lineHeight, fontWeight, …
+
+tokenValues.spacing[400]                // 16
+tokenValues.color.light.content.primary // 'rgba(9, 8, 6, 0.925)'
 ```
 
-Prefer the CSS custom property (`var(--lmnd-spacing-400)`) wherever you can — it's
-the one that stays theme-aware and re-resolves on toggle. Reach for the TS export
-only where a `var()` genuinely can't go.
+Style components with `tokens`: its colours are `var()` references into `tokens.css`, so they
+re-resolve on the theme toggle above with no re-render. `tokenValues` holds plain numbers and
+per-theme colours for code that needs a real value — a chart, a canvas, a `theme-color` meta
+tag. A component styled with `tokenValues.color.light` stays light in dark mode.
 
 ## Icons, flags and brand logos
 

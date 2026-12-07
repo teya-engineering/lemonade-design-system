@@ -22,8 +22,10 @@ struct TopBarDisplayView: View {
 /// pushed, and the raw value doubles as a stable, content-derived identity.
 private enum TopBarDemo: String, CaseIterable, Identifiable {
     case basic
+    case basicInline
     case basicClose
     case basicTrailingSlot
+    case basicCriticalAction
     case basicBottomSlot
     case basicSubheading
     case search
@@ -39,8 +41,10 @@ private enum TopBarDemo: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .basic: return "Basic (native back)"
+        case .basicInline: return "Basic (inline title)"
         case .basicClose: return "Basic (close button)"
         case .basicTrailingSlot: return "Basic with Trailing Slot"
+        case .basicCriticalAction: return "Basic with Critical Action"
         case .basicBottomSlot: return "Basic with Bottom Slot"
         case .basicSubheading: return "Basic with Subheading"
         case .search: return "Search"
@@ -57,8 +61,10 @@ private enum TopBarDemo: String, CaseIterable, Identifiable {
     var destination: some View {
         switch self {
         case .basic: BasicTopBarDemo()
+        case .basicInline: BasicInlineDemo()
         case .basicClose: BasicCloseDemo()
         case .basicTrailingSlot: BasicTrailingSlotDemo()
+        case .basicCriticalAction: BasicCriticalActionDemo()
         case .basicBottomSlot: BasicBottomSlotDemo()
         case .basicSubheading: BasicSubheadingDemo()
         case .search: SearchTopBarDemo()
@@ -128,6 +134,20 @@ private struct BasicTopBarDemo: View {
     }
 }
 
+private struct BasicInlineDemo: View {
+    var body: some View {
+        ScrollView {
+            SampleListContent()
+        }
+        .lemonadeTopBar(
+            label: "Settings",
+            subheading: "Signed in as john@example.com",
+            titleDisplayMode: .inline,
+            navigationAction: NavigationAction(action: .back, onAction: {})
+        )
+    }
+}
+
 private struct BasicCloseDemo: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -167,6 +187,28 @@ private struct BasicTrailingSlotDemo: View {
                 LemonadeUi.ToolbarIconButton(
                     icon: .ellipsisHorizontal,
                     contentDescription: "More",
+                    action: {}
+                )
+            }
+        }
+    }
+}
+
+private struct BasicCriticalActionDemo: View {
+    var body: some View {
+        ScrollView {
+            SampleListContent()
+        }
+        .lemonadeTopBar(
+            label: "Team member",
+            titleDisplayMode: .inline,
+            navigationAction: NavigationAction(action: .back, onAction: {})
+        ) {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                LemonadeUi.ToolbarIconButton(
+                    icon: .trash,
+                    contentDescription: "Remove member",
+                    prominence: .critical,
                     action: {}
                 )
             }

@@ -61,6 +61,7 @@ public val LemonadeIcons.drawableResource: DrawableResource
         LemonadeIcons.Board -> LemonadeRes.drawable.gen_board
         LemonadeIcons.BrandAndroid -> LemonadeRes.drawable.gen_brand_android
         LemonadeIcons.BrandApple -> LemonadeRes.drawable.gen_brand_apple
+        LemonadeIcons.BrandTeyaAi -> LemonadeRes.drawable.gen_brand_teya_ai
         LemonadeIcons.BrandTeyaPos -> LemonadeRes.drawable.gen_brand_teya_pos
         LemonadeIcons.BrandTeyaSquare -> LemonadeRes.drawable.gen_brand_teya_square
         LemonadeIcons.BrandTeyaSymbol -> LemonadeRes.drawable.gen_brand_teya_symbol
@@ -93,6 +94,7 @@ public val LemonadeIcons.drawableResource: DrawableResource
         LemonadeIcons.Card -> LemonadeRes.drawable.gen_card
         LemonadeIcons.CardCog -> LemonadeRes.drawable.gen_card_cog
         LemonadeIcons.CardMachine -> LemonadeRes.drawable.gen_card_machine
+        LemonadeIcons.CardMachinePlus -> LemonadeRes.drawable.gen_card_machine_plus
         LemonadeIcons.CardPlus -> LemonadeRes.drawable.gen_card_plus
         LemonadeIcons.CardRemove -> LemonadeRes.drawable.gen_card_remove
         LemonadeIcons.CardRestricted -> LemonadeRes.drawable.gen_card_restricted
@@ -133,6 +135,7 @@ public val LemonadeIcons.drawableResource: DrawableResource
         LemonadeIcons.ClockArrowUp -> LemonadeRes.drawable.gen_clock_arrow_up
         LemonadeIcons.ClockArrowUpRight -> LemonadeRes.drawable.gen_clock_arrow_up_right
         LemonadeIcons.ClockCross -> LemonadeRes.drawable.gen_clock_cross
+        LemonadeIcons.ClockRotateCcw -> LemonadeRes.drawable.gen_clock_rotate_ccw
         LemonadeIcons.ClockTimer -> LemonadeRes.drawable.gen_clock_timer
         LemonadeIcons.CloudOffline -> LemonadeRes.drawable.gen_cloud_offline
         LemonadeIcons.Coins -> LemonadeRes.drawable.gen_coins
@@ -254,6 +257,7 @@ public val LemonadeIcons.drawableResource: DrawableResource
         LemonadeIcons.ReceiptTax -> LemonadeRes.drawable.gen_receipt_tax
         LemonadeIcons.RescueRing -> LemonadeRes.drawable.gen_rescue_ring
         LemonadeIcons.RotateMoney -> LemonadeRes.drawable.gen_rotate_money
+        LemonadeIcons.ScanBarcode -> LemonadeRes.drawable.gen_scan_barcode
         LemonadeIcons.ScanFace -> LemonadeRes.drawable.gen_scan_face
         LemonadeIcons.ScriptSparkle -> LemonadeRes.drawable.gen_script_sparkle
         LemonadeIcons.Search -> LemonadeRes.drawable.gen_search
