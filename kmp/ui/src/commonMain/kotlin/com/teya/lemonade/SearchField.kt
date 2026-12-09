@@ -129,7 +129,9 @@ public fun LemonadeUi.SearchField(
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier,
+        modifier = Modifier
+            .absorbReassignedFocus(decoyRequester = dismissRequester)
+            .then(other = modifier),
     ) {
         SearchFocusDecoy(
             focusRequester = dismissRequester,
