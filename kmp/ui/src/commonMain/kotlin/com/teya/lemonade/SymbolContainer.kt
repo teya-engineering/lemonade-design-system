@@ -474,7 +474,7 @@ private val SymbolContainerVoice.tintColor: Color
             SymbolContainerVoice.Info -> LocalColors.current.content.contentInfo
             SymbolContainerVoice.Positive -> LocalColors.current.content.contentPositive
             SymbolContainerVoice.Brand -> LocalColors.current.content.contentOnBrandHigh
-            SymbolContainerVoice.BrandSubtle -> LocalColors.current.content.contentOnBrandHigh
+            SymbolContainerVoice.BrandSubtle -> LocalColors.current.content.contentBrandHigh
         }
     }
 

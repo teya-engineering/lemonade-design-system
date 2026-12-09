@@ -355,7 +355,7 @@ h6 {
 .lmnd-kit-symbol--info { --lmnd-kit-symbol-bg: var(--lmnd-color-bg-info-subtle); --lmnd-kit-symbol-border: var(--lmnd-color-border-info-subtle); --lmnd-kit-symbol-content: var(--lmnd-color-content-info); }
 .lmnd-kit-symbol--positive { --lmnd-kit-symbol-bg: var(--lmnd-color-bg-positive-subtle); --lmnd-kit-symbol-border: var(--lmnd-color-border-positive-subtle); --lmnd-kit-symbol-content: var(--lmnd-color-content-positive); }
 .lmnd-kit-symbol--brand { --lmnd-kit-symbol-bg: var(--lmnd-color-bg-brand); --lmnd-kit-symbol-border: var(--lmnd-color-border-brand); --lmnd-kit-symbol-content: var(--lmnd-color-content-on-brand-high); }
-.lmnd-kit-symbol--brand-subtle { --lmnd-kit-symbol-bg: var(--lmnd-color-bg-brand-subtle); --lmnd-kit-symbol-border: var(--lmnd-color-border-on-brand-low); --lmnd-kit-symbol-content: var(--lmnd-color-content-on-brand-high); }
+.lmnd-kit-symbol--brand-subtle { --lmnd-kit-symbol-bg: var(--lmnd-color-bg-brand-subtle); --lmnd-kit-symbol-border: var(--lmnd-color-border-on-brand-low); --lmnd-kit-symbol-content: var(--lmnd-color-content-brand-high); }
 
 /* A colour the design system doesn't model, as ThemedStyle draws it: data-hue names the hue, and --subtle
    takes its subtle palette. The build sets each hue's --lmnd-kit-hue-* from the themed tokens. */
