@@ -42,15 +42,23 @@ import com.teya.lemonade.core.NoticeVoice
  *     actionLabel = "Update",
  *     onActionClick = { /* handle action */ },
  * )
+ *
+ * LemonadeUi.Notice(
+ *     title = "Frozen",
+ *     content = "This item can't be used until it's unfrozen.",
+ *     voice = NoticeVoice.Neutral,
+ *     icon = LemonadeIcons.Snowflake,
+ * )
  * ```
  *
  * @param content body text shown in the notice
  * @param voice semantic tone, driving the background, icon tint and action text colors
  * @param modifier optional [Modifier] applied to the root container
  * @param title optional bold heading shown above [content]
- * @param showIcon whether to show the leading icon, chosen from [voice]; defaults to `true`
+ * @param showIcon whether to show the leading icon; defaults to `true`
  * @param actionLabel optional text for the action button below [content]
  * @param onActionClick called when the action is tapped
+ * @param icon glyph of the leading icon, tinted by [voice]; `null` uses [voice]'s own icon
  */
 @Composable
 public fun LemonadeUi.Notice(
@@ -62,18 +70,49 @@ public fun LemonadeUi.Notice(
     actionLabel: String? = null,
     onActionClick: (() -> Unit)? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    icon: LemonadeIcons? = null,
 ) {
-    val icon = if (showIcon) voice.defaultIcon else null
-
     CoreNotice(
         content = content,
         title = title,
         voice = voice,
-        icon = icon,
+        icon = voice.resolveIcon(showIcon = showIcon, icon = icon),
         actionLabel = actionLabel,
         onActionClick = onActionClick,
         modifier = modifier,
         interactionSource = interactionSource,
+    )
+}
+
+@Deprecated(
+    message = "Use the overload with an icon parameter.",
+    replaceWith = ReplaceWith(
+        expression = "Notice(content, voice, modifier, title, showIcon, " +
+            "actionLabel, onActionClick, interactionSource, null)",
+    ),
+    level = DeprecationLevel.HIDDEN,
+)
+@Composable
+public fun LemonadeUi.Notice(
+    content: String,
+    voice: NoticeVoice,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    showIcon: Boolean = true,
+    actionLabel: String? = null,
+    onActionClick: (() -> Unit)? = null,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+) {
+    Notice(
+        content = content,
+        voice = voice,
+        modifier = modifier,
+        title = title,
+        showIcon = showIcon,
+        actionLabel = actionLabel,
+        onActionClick = onActionClick,
+        interactionSource = interactionSource,
+        icon = null,
     )
 }
 
@@ -196,6 +235,11 @@ private val NoticeVoice.noticeColors: NoticeColors
         }
     }
 
+internal fun NoticeVoice.resolveIcon(
+    showIcon: Boolean,
+    icon: LemonadeIcons?,
+): LemonadeIcons? = if (showIcon) icon ?: defaultIcon else null
+
 private val NoticeVoice.defaultIcon: LemonadeIcons
     get() = when (this) {
         NoticeVoice.Info -> LemonadeIcons.CircleInfo
@@ -252,5 +296,16 @@ private fun NoticePreview(
         showIcon = previewData.withIcon,
         actionLabel = "Action".takeIf { previewData.withAction },
         onActionClick = {},
+    )
+}
+
+@LemonadePreview
+@Composable
+private fun NoticeCustomIconPreview() {
+    LemonadeUi.Notice(
+        title = "Frozen",
+        content = "This item can't be used until it's unfrozen.",
+        voice = NoticeVoice.Neutral,
+        icon = LemonadeIcons.Snowflake,
     )
 }

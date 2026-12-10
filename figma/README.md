@@ -179,6 +179,9 @@ needed more than a property lookup:
 - `Toast`'s message is a plain text layer rather than a property, read with
   `findText('Label')`. Its icon is baked into the Success and Error variants, so
   the swap is only emitted for Neutral.
+- `Notice` binds its icon swap only on the Neutral variants; the other voices
+  bake their icon in. A Neutral swap becomes `icon`, except the default heart,
+  which the code already draws when `icon` is left out.
 - `Chip` folds disabled into `Interaction State` instead of a separate flag, and
   has no slot overload — its Figma slots map onto `leadingIcon`/`trailingIcon`.
   The trailing slot holds the internal `Chip Trailing Options`, which has no
@@ -347,8 +350,6 @@ needed more than a property lookup:
 - `◇ Interaction State` and `📱 Device` everywhere — the former is runtime state
   driven by `interactionSource`, the latter has no code equivalent.
 - `Link`'s `Show Indicator` — no code equivalent.
-- `Notice`'s icon swap — the code has `showIcon` only and derives the glyph from
-  the voice, so there is no parameter to map the swap onto.
 - `SearchField`'s trailing slot — it holds the clear button, which the code owns
   through `dismissible` / `onInputClear` rather than exposing as content.
 - `optionalIndicator = "Optional"` maps Figma's boolean onto a `String?`.

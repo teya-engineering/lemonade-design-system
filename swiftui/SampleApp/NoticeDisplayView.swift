@@ -8,6 +8,7 @@ struct NoticeDisplayView: View {
                 voicesSection
                 withTitleSection
                 withActionSection
+                customIconSection
                 withoutIconSection
             }
             .padding()
@@ -61,6 +62,24 @@ struct NoticeDisplayView: View {
                     title: "Payment failed",
                     actionLabel: "Retry payment",
                     onActionClick: {}
+                )
+            }
+        }
+    }
+
+    private var customIconSection: some View {
+        sectionView(title: "Custom Icon") {
+            VStack(spacing: 12) {
+                LemonadeUi.Notice(
+                    content: "This item can't be used until it's unfrozen.",
+                    voice: .neutral,
+                    title: "Frozen",
+                    icon: .snowflake
+                )
+                LemonadeUi.Notice(
+                    content: "Your report will be ready in a few minutes.",
+                    voice: .info,
+                    icon: .clock
                 )
             }
         }

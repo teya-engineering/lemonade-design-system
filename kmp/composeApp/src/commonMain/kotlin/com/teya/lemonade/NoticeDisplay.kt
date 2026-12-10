@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.teya.lemonade.core.LemonadeIcons
 import com.teya.lemonade.core.NoticeVoice
 
 @Composable
@@ -107,6 +108,26 @@ internal fun NoticeDisplay() {
                         voice = NoticeVoice.Critical,
                         actionLabel = "Retry payment",
                         onActionClick = {},
+                    )
+                }
+            }
+        }
+
+        item(key = "Custom Icon") {
+            NoticeSection(title = "Custom Icon") {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(LemonadeTheme.spaces.spacing300),
+                ) {
+                    LemonadeUi.Notice(
+                        title = "Frozen",
+                        content = "This item can't be used until it's unfrozen.",
+                        voice = NoticeVoice.Neutral,
+                        icon = LemonadeIcons.Snowflake,
+                    )
+                    LemonadeUi.Notice(
+                        content = "Your report will be ready in a few minutes.",
+                        voice = NoticeVoice.Info,
+                        icon = LemonadeIcons.Clock,
                     )
                 }
             }
