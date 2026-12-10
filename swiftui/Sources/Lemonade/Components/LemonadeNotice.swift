@@ -44,6 +44,10 @@ public enum NoticeVoice: Hashable {
         case .neutral: return .heart
         }
     }
+
+    func resolvedIcon(showIcon: Bool, icon: LemonadeIcon?) -> LemonadeIcon? {
+        showIcon ? icon ?? defaultIcon : nil
+    }
 }
 
 // MARK: - Public API
@@ -58,6 +62,7 @@ public extension LemonadeUi {
     ///   - voice: Semantic tone controlling background, icon tint, and action text colors.
     ///   - title: Optional bold heading displayed above the content.
     ///   - showIcon: Whether to display the leading icon. Defaults to `true`.
+    ///   - icon: Glyph of the leading icon, tinted by the voice. `nil` uses the voice's own icon.
     ///   - actionLabel: Optional text for the action button below the content.
     ///   - onActionClick: Callback invoked when the action is tapped.
     @ViewBuilder
@@ -66,6 +71,7 @@ public extension LemonadeUi {
         voice: NoticeVoice,
         title: String? = nil,
         showIcon: Bool = true,
+        icon: LemonadeIcon? = nil,
         actionLabel: String? = nil,
         onActionClick: (() -> Void)? = nil
     ) -> some View {
@@ -73,7 +79,7 @@ public extension LemonadeUi {
             content: content,
             voice: voice,
             title: title,
-            icon: showIcon ? voice.defaultIcon : nil,
+            icon: voice.resolvedIcon(showIcon: showIcon, icon: icon),
             actionLabel: actionLabel,
             onActionClick: onActionClick
         )
@@ -179,6 +185,14 @@ struct LemonadeNotice_Previews: PreviewProvider {
                         onActionClick: {}
                     )
                 }
+
+                sectionTitle("Custom Icon")
+                LemonadeUi.Notice(
+                    content: "This item can't be used until it's unfrozen.",
+                    voice: .neutral,
+                    title: "Frozen",
+                    icon: .snowflake
+                )
 
                 sectionTitle("Without Icon")
                 LemonadeUi.Notice(
