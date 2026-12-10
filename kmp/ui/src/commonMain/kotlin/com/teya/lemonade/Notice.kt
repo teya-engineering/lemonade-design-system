@@ -56,9 +56,9 @@ import com.teya.lemonade.core.NoticeVoice
  * @param modifier optional [Modifier] applied to the root container
  * @param title optional bold heading shown above [content]
  * @param showIcon whether to show the leading icon; defaults to `true`
- * @param icon glyph of the leading icon, tinted by [voice]; `null` uses [voice]'s own icon
  * @param actionLabel optional text for the action button below [content]
  * @param onActionClick called when the action is tapped
+ * @param icon glyph of the leading icon, tinted by [voice]; `null` uses [voice]'s own icon
  */
 @Composable
 public fun LemonadeUi.Notice(
@@ -67,10 +67,10 @@ public fun LemonadeUi.Notice(
     modifier: Modifier = Modifier,
     title: String? = null,
     showIcon: Boolean = true,
-    icon: LemonadeIcons? = null,
     actionLabel: String? = null,
     onActionClick: (() -> Unit)? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    icon: LemonadeIcons? = null,
 ) {
     CoreNotice(
         content = content,
@@ -87,8 +87,8 @@ public fun LemonadeUi.Notice(
 @Deprecated(
     message = "Use the overload with an icon parameter.",
     replaceWith = ReplaceWith(
-        expression = "Notice(content, voice, modifier, title, showIcon, null, " +
-            "actionLabel, onActionClick, interactionSource)",
+        expression = "Notice(content, voice, modifier, title, showIcon, " +
+            "actionLabel, onActionClick, interactionSource, null)",
     ),
     level = DeprecationLevel.HIDDEN,
 )
@@ -109,10 +109,10 @@ public fun LemonadeUi.Notice(
         modifier = modifier,
         title = title,
         showIcon = showIcon,
-        icon = null,
         actionLabel = actionLabel,
         onActionClick = onActionClick,
         interactionSource = interactionSource,
+        icon = null,
     )
 }
 

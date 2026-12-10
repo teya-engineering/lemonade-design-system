@@ -552,8 +552,8 @@ public final class com/teya/lemonade/NavigationAction {
 }
 
 public final class com/teya/lemonade/NoticeKt {
-	public static final fun Notice (Lcom/teya/lemonade/LemonadeUi;Ljava/lang/String;Lcom/teya/lemonade/core/NoticeVoice;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZLcom/teya/lemonade/core/LemonadeIcons;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
 	public static final synthetic fun Notice (Lcom/teya/lemonade/LemonadeUi;Ljava/lang/String;Lcom/teya/lemonade/core/NoticeVoice;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZLjava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
+	public static final fun Notice (Lcom/teya/lemonade/LemonadeUi;Ljava/lang/String;Lcom/teya/lemonade/core/NoticeVoice;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZLjava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/foundation/interaction/MutableInteractionSource;Lcom/teya/lemonade/core/LemonadeIcons;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/teya/lemonade/PinCodeKt {
