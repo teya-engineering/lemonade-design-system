@@ -734,7 +734,9 @@ public fun LemonadeUi.TopBar(
                 )
             }
         },
-        modifier = modifier,
+        modifier = Modifier
+            .absorbReassignedFocus(decoyRequester = searchDismissRequester)
+            .then(other = modifier),
     )
 }
 
@@ -966,7 +968,9 @@ public fun LemonadeUi.TopBar(
     CoreTopBar(
         state = state,
         backgroundColor = effectiveBackgroundColor,
-        modifier = modifier,
+        modifier = Modifier
+            .absorbReassignedFocus(decoyRequester = searchDismissRequester)
+            .then(other = modifier),
         fixedHeaderSlot = { fixedHeaderModifier ->
             AnimatedContent(
                 modifier = fixedHeaderModifier
