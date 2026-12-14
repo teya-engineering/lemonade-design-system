@@ -269,6 +269,7 @@ public enum class LemonadeIcons : LemonadeAsset {
     ShoppingBag,
     Smartphone,
     Snowflake,
+    Sort,
     Sparkles,
     SparklesSoft,
     SparklesSoftSolid,
@@ -312,6 +313,7 @@ public enum class LemonadeIcons : LemonadeAsset {
     VoiceWaveHigh,
     Wallet,
     WalletSolid,
+    Webhook,
     Wifi,
     Wrench,
 }

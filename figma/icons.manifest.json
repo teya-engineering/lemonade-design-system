@@ -254,6 +254,7 @@
     "shopping-bag": "38:5109",
     "smartphone": "38:5110",
     "snowflake": "38:5111",
+    "sort": "4979:59",
     "sparkles": "38:5112",
     "sparkles-soft": "3487:272",
     "sparkles-soft-solid": "3487:284",
@@ -297,6 +298,7 @@
     "voice-wave-high": "3624:45",
     "wallet": "3296:46",
     "wallet-solid": "3487:294",
+    "webhook": "4912:39",
     "wifi": "38:5129",
     "wrench": "4555:181"
   }

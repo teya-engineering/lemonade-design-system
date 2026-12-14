@@ -733,6 +733,7 @@ Monochrome, for the Icon component below: `--lmnd-icon: url('/assets/icons/<name
 - `shopping-bag`
 - `smartphone`
 - `snowflake`
+- `sort`
 - `sparkles-soft-solid`
 - `sparkles-soft`
 - `sparkles`
@@ -776,6 +777,7 @@ Monochrome, for the Icon component below: `--lmnd-icon: url('/assets/icons/<name
 - `voice-wave-high`
 - `wallet-solid`
 - `wallet`
+- `webhook`
 - `wifi`
 - `wrench`
 
