@@ -774,6 +774,7 @@ public final class com/teya/lemonade/core/LemonadeIcons : java/lang/Enum, com/te
 	public static final field ShoppingBag Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field Smartphone Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field Snowflake Lcom/teya/lemonade/core/LemonadeIcons;
+	public static final field Sort Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field Sparkles Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field SparklesSoft Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field SparklesSoftSolid Lcom/teya/lemonade/core/LemonadeIcons;
@@ -817,6 +818,7 @@ public final class com/teya/lemonade/core/LemonadeIcons : java/lang/Enum, com/te
 	public static final field VoiceWaveHigh Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field Wallet Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field WalletSolid Lcom/teya/lemonade/core/LemonadeIcons;
+	public static final field Webhook Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field Wifi Lcom/teya/lemonade/core/LemonadeIcons;
 	public static final field Wrench Lcom/teya/lemonade/core/LemonadeIcons;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;

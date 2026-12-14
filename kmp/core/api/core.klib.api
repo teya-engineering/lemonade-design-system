@@ -852,6 +852,7 @@ final enum class com.teya.lemonade.core/LemonadeIcons : com.teya.lemonade.core/L
     enum entry ShoppingBag // com.teya.lemonade.core/LemonadeIcons.ShoppingBag|null[0]
     enum entry Smartphone // com.teya.lemonade.core/LemonadeIcons.Smartphone|null[0]
     enum entry Snowflake // com.teya.lemonade.core/LemonadeIcons.Snowflake|null[0]
+    enum entry Sort // com.teya.lemonade.core/LemonadeIcons.Sort|null[0]
     enum entry Sparkles // com.teya.lemonade.core/LemonadeIcons.Sparkles|null[0]
     enum entry SparklesSoft // com.teya.lemonade.core/LemonadeIcons.SparklesSoft|null[0]
     enum entry SparklesSoftSolid // com.teya.lemonade.core/LemonadeIcons.SparklesSoftSolid|null[0]
@@ -895,6 +896,7 @@ final enum class com.teya.lemonade.core/LemonadeIcons : com.teya.lemonade.core/L
     enum entry VoiceWaveHigh // com.teya.lemonade.core/LemonadeIcons.VoiceWaveHigh|null[0]
     enum entry Wallet // com.teya.lemonade.core/LemonadeIcons.Wallet|null[0]
     enum entry WalletSolid // com.teya.lemonade.core/LemonadeIcons.WalletSolid|null[0]
+    enum entry Webhook // com.teya.lemonade.core/LemonadeIcons.Webhook|null[0]
     enum entry Wifi // com.teya.lemonade.core/LemonadeIcons.Wifi|null[0]
     enum entry Wrench // com.teya.lemonade.core/LemonadeIcons.Wrench|null[0]
 

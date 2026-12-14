@@ -270,6 +270,7 @@ public val LemonadeIcons.drawableResource: DrawableResource
         LemonadeIcons.ShoppingBag -> LemonadeRes.drawable.gen_shopping_bag
         LemonadeIcons.Smartphone -> LemonadeRes.drawable.gen_smartphone
         LemonadeIcons.Snowflake -> LemonadeRes.drawable.gen_snowflake
+        LemonadeIcons.Sort -> LemonadeRes.drawable.gen_sort
         LemonadeIcons.Sparkles -> LemonadeRes.drawable.gen_sparkles
         LemonadeIcons.SparklesSoft -> LemonadeRes.drawable.gen_sparkles_soft
         LemonadeIcons.SparklesSoftSolid -> LemonadeRes.drawable.gen_sparkles_soft_solid
@@ -313,6 +314,7 @@ public val LemonadeIcons.drawableResource: DrawableResource
         LemonadeIcons.VoiceWaveHigh -> LemonadeRes.drawable.gen_voice_wave_high
         LemonadeIcons.Wallet -> LemonadeRes.drawable.gen_wallet
         LemonadeIcons.WalletSolid -> LemonadeRes.drawable.gen_wallet_solid
+        LemonadeIcons.Webhook -> LemonadeRes.drawable.gen_webhook
         LemonadeIcons.Wifi -> LemonadeRes.drawable.gen_wifi
         LemonadeIcons.Wrench -> LemonadeRes.drawable.gen_wrench
     }

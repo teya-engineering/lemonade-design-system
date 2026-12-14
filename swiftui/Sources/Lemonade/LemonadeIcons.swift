@@ -273,6 +273,7 @@ public enum LemonadeIcon: String, CaseIterable {
     case shoppingBag = "shopping-bag"
     case smartphone = "smartphone"
     case snowflake = "snowflake"
+    case sort = "sort"
     case sparkles = "sparkles"
     case sparklesSoft = "sparkles-soft"
     case sparklesSoftSolid = "sparkles-soft-solid"
@@ -316,6 +317,7 @@ public enum LemonadeIcon: String, CaseIterable {
     case voiceWaveHigh = "voice-wave-high"
     case wallet = "wallet"
     case walletSolid = "wallet-solid"
+    case webhook = "webhook"
     case wifi = "wifi"
     case wrench = "wrench"
 

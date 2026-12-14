@@ -268,6 +268,7 @@ export const iconNames = [
   "shopping-bag",
   "smartphone",
   "snowflake",
+  "sort",
   "sparkles-soft-solid",
   "sparkles-soft",
   "sparkles",
@@ -311,6 +312,7 @@ export const iconNames = [
   "voice-wave-high",
   "wallet-solid",
   "wallet",
+  "webhook",
   "wifi",
   "wrench",
 ] as const
