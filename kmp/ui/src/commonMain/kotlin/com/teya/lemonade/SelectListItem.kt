@@ -3,6 +3,7 @@ package com.teya.lemonade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -483,6 +484,7 @@ private fun OutlinedSelectListItem(
                 },
                 enabled = enabled,
                 interactionSource = interactionSource,
+                indication = ListItemHighlightIndication(voice = LemonadeListItemVoice.Neutral),
                 role = type.role,
             ).padding(
                 start = spaces.spacing300,
