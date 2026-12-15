@@ -375,12 +375,13 @@ public data class NavigationAction(
         navigationAction: TopBarAction = this.navigationAction,
         onNavigationActionClicked: (() -> Unit) = this.onNavigationActionClicked,
         filled: Boolean = this.filled,
-    ): NavigationAction = copy(
-        navigationAction = navigationAction,
-        onNavigationActionClicked = onNavigationActionClicked,
-        filled = filled,
-        contentDescription = this.contentDescription,
-    )
+    ): NavigationAction =
+        copy(
+            navigationAction = navigationAction,
+            onNavigationActionClicked = onNavigationActionClicked,
+            filled = filled,
+            contentDescription = this.contentDescription,
+        )
 }
 
 /**
