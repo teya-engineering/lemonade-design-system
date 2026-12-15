@@ -349,12 +349,40 @@ public fun rememberTopBarState(
  * @property navigationAction visual action type (e.g. [TopBarAction.Back] or [TopBarAction.Close])
  * @property onNavigationActionClicked callback run when the navigation action button is clicked
  * @property filled whether the action button uses a filled background style. Defaults to `false`
+ * @property contentDescription what screen readers announce for the action button, e.g. "Close" or "Back".
+ * Defaults to `null`, which leaves the button unnamed
  */
 public data class NavigationAction(
     val navigationAction: TopBarAction,
     val onNavigationActionClicked: (() -> Unit),
     val filled: Boolean = false,
-)
+    val contentDescription: String? = null,
+) {
+    @Deprecated("kept for binary compatibility", level = DeprecationLevel.HIDDEN)
+    public constructor(
+        navigationAction: TopBarAction,
+        onNavigationActionClicked: (() -> Unit),
+        filled: Boolean = false,
+    ) : this(
+        navigationAction = navigationAction,
+        onNavigationActionClicked = onNavigationActionClicked,
+        filled = filled,
+        contentDescription = null,
+    )
+
+    @Deprecated("kept for binary compatibility", level = DeprecationLevel.HIDDEN)
+    public fun copy(
+        navigationAction: TopBarAction = this.navigationAction,
+        onNavigationActionClicked: (() -> Unit) = this.onNavigationActionClicked,
+        filled: Boolean = this.filled,
+    ): NavigationAction =
+        copy(
+            navigationAction = navigationAction,
+            onNavigationActionClicked = onNavigationActionClicked,
+            filled = filled,
+            contentDescription = this.contentDescription,
+        )
+}
 
 /**
  * A collapsible top bar whose large title shrinks to an inline title on scroll.
@@ -1099,7 +1127,7 @@ private fun CoreTopBarActionContent(
     ) {
         LemonadeUi.IconButton(
             icon = icon,
-            contentDescription = null,
+            contentDescription = navigationAction.contentDescription,
             onClick = navigationAction.onNavigationActionClicked,
             variant = LemonadeButtonVariant.Neutral,
             type = type,
