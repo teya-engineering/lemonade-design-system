@@ -269,7 +269,10 @@ final class com.teya.lemonade/LemonadeTooltipTourLabels { // com.teya.lemonade/L
 
 final class com.teya.lemonade/NavigationAction { // com.teya.lemonade/NavigationAction|null[0]
     constructor <init>(com.teya.lemonade.core/TopBarAction, kotlin/Function0<kotlin/Unit>, kotlin/Boolean = ...) // com.teya.lemonade/NavigationAction.<init>|<init>(com.teya.lemonade.core.TopBarAction;kotlin.Function0<kotlin.Unit>;kotlin.Boolean){}[0]
+    constructor <init>(com.teya.lemonade.core/TopBarAction, kotlin/Function0<kotlin/Unit>, kotlin/Boolean = ..., kotlin/String? = ...) // com.teya.lemonade/NavigationAction.<init>|<init>(com.teya.lemonade.core.TopBarAction;kotlin.Function0<kotlin.Unit>;kotlin.Boolean;kotlin.String?){}[0]
 
+    final val contentDescription // com.teya.lemonade/NavigationAction.contentDescription|{}contentDescription[0]
+        final fun <get-contentDescription>(): kotlin/String? // com.teya.lemonade/NavigationAction.contentDescription.<get-contentDescription>|<get-contentDescription>(){}[0]
     final val filled // com.teya.lemonade/NavigationAction.filled|{}filled[0]
         final fun <get-filled>(): kotlin/Boolean // com.teya.lemonade/NavigationAction.filled.<get-filled>|<get-filled>(){}[0]
     final val navigationAction // com.teya.lemonade/NavigationAction.navigationAction|{}navigationAction[0]
@@ -280,7 +283,9 @@ final class com.teya.lemonade/NavigationAction { // com.teya.lemonade/Navigation
     final fun component1(): com.teya.lemonade.core/TopBarAction // com.teya.lemonade/NavigationAction.component1|component1(){}[0]
     final fun component2(): kotlin/Function0<kotlin/Unit> // com.teya.lemonade/NavigationAction.component2|component2(){}[0]
     final fun component3(): kotlin/Boolean // com.teya.lemonade/NavigationAction.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // com.teya.lemonade/NavigationAction.component4|component4(){}[0]
     final fun copy(com.teya.lemonade.core/TopBarAction = ..., kotlin/Function0<kotlin/Unit> = ..., kotlin/Boolean = ...): com.teya.lemonade/NavigationAction // com.teya.lemonade/NavigationAction.copy|copy(com.teya.lemonade.core.TopBarAction;kotlin.Function0<kotlin.Unit>;kotlin.Boolean){}[0]
+    final fun copy(com.teya.lemonade.core/TopBarAction = ..., kotlin/Function0<kotlin/Unit> = ..., kotlin/Boolean = ..., kotlin/String? = ...): com.teya.lemonade/NavigationAction // com.teya.lemonade/NavigationAction.copy|copy(com.teya.lemonade.core.TopBarAction;kotlin.Function0<kotlin.Unit>;kotlin.Boolean;kotlin.String?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.teya.lemonade/NavigationAction.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.teya.lemonade/NavigationAction.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.teya.lemonade/NavigationAction.toString|toString(){}[0]
