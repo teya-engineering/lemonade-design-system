@@ -14,3 +14,5 @@ internal actual fun prefersReducedMotion(): Boolean {
     val canReport = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
     return canReport && !ValueAnimator.areAnimatorsEnabled()
 }
+
+internal actual fun reassignsClearedFocus(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.P
